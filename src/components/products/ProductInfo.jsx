@@ -1,0 +1,348 @@
+"  ";
+
+import { Button } from "@/components/ui/button";
+import { Minus, Plus, ShoppingCart, Heart, Share2, Shield, Truck } from "lucide-react";
+import { useState, useCallback, useMemo } from "react";
+import { toast } from "sonner";
+import { useAuth } from "@/context/AuthContext";
+import { useLoginModal } from "@/context/LoginModalContext";
+import axios from "axios";
+
+// Custom hook for cart operations
+const useCart = () => {
+  const { user } = useAuth();
+  const { openLoginModal } = useLoginModal();
+
+  const getAuthToken = useCallback(() => {
+    try {
+      const authUser = localStorage.getItem("auth_user");
+      return authUser ? JSON.parse(authUser).token : null;
+    } catch (error) {
+      return null;
+    }
+  }, []);
+
+  const addToCart = useCallback(async (product, quantity) => {
+    if (!user) {
+      toast.error("Please login to add products to cart");
+      openLoginModal();
+      return false;
+    }
+
+    if (!product?.data?.id) {
+      toast.error("Product information is missing");
+      return false;
+    }
+
+    const token = getAuthToken();
+    if (!token) {
+      toast.error("Please login to add products to cart");
+      openLoginModal();
+      return false;
+    }
+
+    try {
+      // Check if product exists in cart
+      const cartResponse = await axios.get(
+        `${import.meta.env.VITE_API_BASE_URL}/cart-items`,
+        {
+          headers: {
+            "Authorization": `Bearer ${token}`,
+            "Content-Type": "application/json"
+          }
+        }
+      );
+
+      if (cartResponse.data.status && Array.isArray(cartResponse.data.data)) {
+        const existingItem = cartResponse.data.data.find(
+          item => item.product?.id === product.data.id
+        );
+
+        if (existingItem) {
+          toast.error("This product already exists in your cart");
+          return false;
+        }
+      }
+
+      // Add to cart
+      const response = await axios.post(
+        `${import.meta.env.VITE_API_BASE_URL}/add-to-cart/product`,
+        {
+          product_id: product.data.id,
+          quantity: quantity
+        },
+        {
+          headers: {
+            "Authorization": `Bearer ${token}`,
+            "Content-Type": "application/json"
+          }
+        }
+      );
+
+      if (response.data.status) {
+        toast.success(
+          `${product?.data?.product_name || "Product"} (${quantity}) added to cart!`
+        );
+
+        // Dispatch cart update event
+        window.dispatchEvent(new Event('cartUpdated'));
+        return true;
+      } else {
+        toast.error(response.data.message || "Failed to add product to cart");
+        return false;
+      }
+    } catch (error) {
+      console.error("Error adding to cart:", error);
+      if (error.response?.status === 401) {
+        toast.error("Session expired. Please login again.");
+        openLoginModal();
+      } else if (error.response?.data?.message) {
+        toast.error(error.response.data.message);
+      } else {
+        toast.error("Failed to add product to cart. Please try again.");
+      }
+      return false;
+    }
+  }, [user, openLoginModal, getAuthToken]);
+
+  return { addToCart };
+};
+
+const ProductInfo = ({ product }) => {
+  const [quantity, setQuantity] = useState(1);
+  const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const [isWishlisted, setIsWishlisted] = useState(false);
+
+  const { addToCart } = useCart();
+
+  const data = product?.data || {};
+  const inventory = data?.inventory || {};
+
+  // Memoized calculations
+  const priceInfo = useMemo(() => {
+    const regular = parseFloat(data.regular_price) || 0;
+    const discount = parseFloat(data.discount_price) || regular;
+    const hasDiscount = discount < regular;
+
+    return {
+      regular,
+      discount,
+      hasDiscount,
+      totalRegular: (regular * quantity).toFixed(2),
+      totalDiscount: (discount * quantity).toFixed(2)
+    };
+  }, [data.regular_price, data.discount_price, quantity]);
+
+  const stockInfo = useMemo(() => {
+    const quantity = inventory?.quantity || 0;
+    const isOutOfStock = quantity <= 0;
+    const isLowStock = quantity > 0 && quantity <= 10;
+
+    return {
+      quantity,
+      isOutOfStock,
+      isLowStock,
+      status: isOutOfStock ? "Out of stock" : isLowStock ? "Low stock" : "In stock",
+      statusColor: isOutOfStock ? "text-red-600" : isLowStock ? "text-orange-600" : "text-green-600"
+    };
+  }, [inventory]);
+
+  const handleQuantityChange = useCallback((change) => {
+    setQuantity(prev => Math.max(1, prev + change));
+  }, []);
+
+  const handleAddToCart = useCallback(async () => {
+    if (stockInfo.isOutOfStock) {
+      toast.error("This product is currently out of stock");
+      return;
+    }
+
+    setIsAddingToCart(true);
+    await addToCart(product, quantity);
+    setIsAddingToCart(false);
+  }, [product, quantity, stockInfo.isOutOfStock, addToCart]);
+
+  const handleShare = useCallback(async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: data.product_name,
+          text: data.short_description,
+          url: window.location.href,
+        });
+        toast.success("Product shared successfully!");
+      } catch (error) {
+        if (error.name !== 'AbortError') {
+          toast.error("Failed to share product");
+        }
+      }
+    } else {
+      navigator.clipboard.writeText(window.location.href);
+      toast.success("Product link copied to clipboard!");
+    }
+  }, [data.product_name, data.short_description]);
+
+  const handleWishlist = useCallback(async () => {
+    // Wishlist implementation would go here
+    setIsWishlisted(!isWishlisted);
+    toast.success(!isWishlisted ? "Added to wishlist" : "Removed from wishlist");
+  }, [isWishlisted]);
+
+  return (
+    <div className="space-y-6">
+      {/* Header Section */}
+      <div className="space-y-4">
+        <div className="flex items-start justify-between">
+          <h1 className="text-2xl md:text-3xl font-bold text-gray-900 leading-tight">
+            {data.product_name || "Product Name"}
+          </h1>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleWishlist}
+              className="p-2 h-auto"
+            >
+              <Heart
+                className={`w-5 h-5 ${isWishlisted ? "fill-red-500 text-red-500" : "text-gray-600"}`}
+              />
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleShare}
+              className="p-2 h-auto"
+            >
+              <Share2 className="w-5 h-5 text-gray-600" />
+            </Button>
+          </div>
+        </div>
+
+        {data.short_description && (
+          <p className="text-lg text-gray-600 leading-relaxed">
+            {data.short_description}
+          </p>
+        )}
+      </div>
+
+      {/* Price Section */}
+      <div className="space-y-2">
+        <div className="flex items-center gap-4">
+          {priceInfo.hasDiscount ? (
+            <>
+              <div className="text-3xl font-bold text-gray-900">
+                KD {priceInfo.totalDiscount}
+              </div>
+              <div className="text-xl line-through text-gray-500">
+                KD {priceInfo.totalRegular}
+              </div>
+              <div className="px-2 py-1 bg-red-100 text-red-800 text-sm font-medium rounded">
+                Save {((priceInfo.regular - priceInfo.discount) / priceInfo.regular * 100).toFixed(0)}%
+              </div>
+            </>
+          ) : (
+            <div className="text-3xl font-bold text-gray-900">
+              KD {priceInfo.totalRegular}
+            </div>
+          )}
+        </div>
+
+        {priceInfo.hasDiscount && (
+          <div className="text-sm text-gray-600">
+            You save KD {(priceInfo.regular - priceInfo.discount).toFixed(2)} per item
+          </div>
+        )}
+      </div>
+
+      {/* Product Meta */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 py-4 border-y border-gray-200">
+        <div className="space-y-3">
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-gray-900">Brand:</span>
+            <span className="text-gray-700">{data.brand || "Alluredevine"}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-gray-900">Availability:</span>
+            <span className={`font-medium ${stockInfo.statusColor}`}>
+              {stockInfo.status}
+              {stockInfo.isLowStock && ` (Only ${stockInfo.quantity} left)`}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 text-green-600">
+            <Truck className="w-4 h-4" />
+            <span className="text-sm">Free shipping on orders over KD 50</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Quantity & Add to Cart */}
+      <div className="space-y-6">
+        <div className="flex items-center gap-4">
+          <span className="font-semibold text-gray-900">Quantity:</span>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-12 h-12 rounded-lg"
+              onClick={() => handleQuantityChange(-1)}
+              disabled={stockInfo.isOutOfStock}
+            >
+              <Minus className="w-4 h-4" />
+            </Button>
+            <span className="flex items-center justify-center w-12 h-12 text-lg font-semibold border border-gray-300 rounded-lg">
+              {quantity}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-12 h-12 rounded-lg"
+              onClick={() => handleQuantityChange(1)}
+              disabled={stockInfo.isOutOfStock || quantity >= stockInfo.quantity}
+            >
+              <Plus className="w-4 h-4" />
+            </Button>
+          </div>
+
+          {stockInfo.isLowStock && (
+            <span className="text-sm text-orange-600">
+              Only {stockInfo.quantity} items left
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-4">
+          <button
+            onClick={handleAddToCart}
+            disabled={isAddingToCart || stockInfo.isOutOfStock}
+            className={`
+      flex-1 max-w-52 h-14 text-lg font-semibold 
+      flex items-center justify-center gap-2 
+      bg-foreground text-white 
+      rounded-none   transition-all duration-200
+      hover:scale-[1.02] hover:bg-foreground/90
+      active:scale-[0.98]
+      disabled:bg-gray-300 disabled:cursor-not-allowed
+    `}
+          >
+            {isAddingToCart ? (
+              <div className="flex items-center gap-2">
+                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <span>Adding...</span>
+              </div>
+            ) : stockInfo.isOutOfStock ? (
+              <span>Out of Stock</span>
+            ) : (
+              <div className="flex items-center gap-2">
+                <ShoppingCart className="w-5 h-5" />
+                <span>Add to Cart</span>
+              </div>
+            )}
+          </button>
+        </div>
+
+      </div>
+    </div>
+  );
+};
+
+export default ProductInfo;

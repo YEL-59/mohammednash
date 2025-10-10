@@ -1,0 +1,594 @@
+"  "
+import { Button } from "@/components/ui/button"
+import { Minus, Plus, Trash2, X, ShoppingCart } from "lucide-react"
+import { useState, useEffect } from "react"
+import { toast } from "sonner"
+import { Link, useNavigate } from "react-router-dom"
+import useFetch from "@/hooks/use-fetch"
+import axios from "axios"
+import { useAuth } from "@/context/AuthContext"
+import { useLoginModal } from "@/context/LoginModalContext"
+import Loader from "../reusable/Loader"
+
+const CartTable = ({ onProductSelect }) => {
+  const [cartItems, setCartItems] = useState([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [itemToDelete, setItemToDelete] = useState(null)
+  const navigate = useNavigate()
+  const { user } = useAuth()
+  const { openLoginModal } = useLoginModal()
+
+  useEffect(() => {
+    if (user) {
+      loadCartData()
+    } else {
+      setCartItems([])
+      setIsLoading(false)
+    }
+  }, [user])
+
+  const { data: deliveryData, loading: deliveryLoading, error: deliveryError } = useFetch("/get-delivery-charge")
+
+  useEffect(() => {
+    if (cartItems.length > 0 && onProductSelect) {
+      onProductSelect(cartItems[0].product.id)
+    }
+  }, [cartItems, onProductSelect])
+
+  const getAuthToken = () => {
+    try {
+      const authUser = localStorage.getItem("auth_user")
+      return authUser ? JSON.parse(authUser).token : null
+    } catch (error) {
+      return null
+    }
+  }
+
+  const loadCartData = async () => {
+    if (!user) {
+      setCartItems([])
+      setIsLoading(false)
+      return
+    }
+
+    try {
+      setIsLoading(true)
+      const token = getAuthToken()
+
+      if (!token) {
+        toast.error("Please login to view your cart")
+        setCartItems([])
+        return
+      }
+
+      const response = await axios.get(
+        `${import.meta.env.VITE_API_BASE_URL}/cart-items`,
+        {
+          headers: {
+            "Authorization": `Bearer ${token}`,
+            "Content-Type": "application/json"
+          }
+        }
+      )
+
+      if (response.data.status && Array.isArray(response.data.data)) {
+        setCartItems(response.data.data)
+      } else {
+        setCartItems([])
+      }
+    } catch (error) {
+      console.error('Error loading cart data:', error)
+      if (error.response?.status === 401) {
+        toast.error("Session expired. Please login again.")
+      } else {
+        toast.error('Failed to load cart data')
+      }
+      setCartItems([])
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const updateQuantity = (cartItemId, newQuantity) => {
+    if (newQuantity < 1) return;
+    setCartItems(prevItems =>
+      prevItems.map(item =>
+        item.id === cartItemId
+          ? { ...item, quantity: newQuantity }
+          : item
+      )
+    );
+    toast.success('Quantity updated successfully');
+  }
+
+  const removeItem = async (cartItemId) => {
+    console.log("Deleting cart item with ID:", cartItemId);
+    try {
+      const token = getAuthToken()
+      if (!token) {
+        toast.error("Please login to remove items")
+        return
+      }
+
+      const response = await axios.post(
+        `${import.meta.env.VITE_API_BASE_URL}/delete-cart`,
+        {
+          id: cartItemId
+        }, // Empty body
+        {
+          headers: {
+            "Authorization": `Bearer ${token}`,
+            "Content-Type": "application/json"
+          }
+        }
+      );
+
+      console.log("Delete response:", response.data);
+
+      if (response.data.status) {
+        // Remove item from local state using cartItemId
+        setCartItems(prevItems => prevItems.filter(item => item.id !== cartItemId))
+        toast.success('Item removed from cart')
+        setShowDeleteModal(false)
+        setItemToDelete(null)
+
+        // Dispatch cart update event to update navbar cart count
+        setTimeout(() => {
+          window.dispatchEvent(new Event('cartUpdated'))
+        }, 100)
+      } else {
+        toast.error(response.data.message || 'Failed to remove item')
+      }
+    } catch (error) {
+      console.error('Error removing item:', error)
+      if (error.response?.status === 401) {
+        toast.error("Session expired. Please login again.")
+      } else if (error.response?.data?.message) {
+        toast.error(error.response.data.message)
+      } else {
+        toast.error('Failed to remove item')
+      }
+    }
+  }
+
+
+
+
+
+  const handleDeleteClick = (item) => {
+    setItemToDelete(item)
+    setShowDeleteModal(true)
+  }
+
+  const handleConfirmDelete = () => {
+    if (itemToDelete) {
+      removeItem(itemToDelete.id) // Pass the cart item ID (28 in your example)
+    }
+  }
+
+  const handleCancelDelete = () => {
+    setShowDeleteModal(false)
+    setItemToDelete(null)
+  }
+
+  const handleProductClick = (productId) => {
+    if (onProductSelect) {
+      onProductSelect(productId)
+    }
+  }
+
+  // Calculate totals with proper parsing and fallbacks
+  const subtotal = cartItems.reduce((total, item) => {
+    const price = parseFloat(item.product?.discount_price || item.product?.regular_price || 0)
+    const quantity = parseInt(item.quantity || 1)
+    return total + (price * quantity)
+  }, 0)
+
+  const deliveryCharge = subtotal > 0 ? (parseFloat(deliveryData?.data?.delivery_charge) || 0) : 0
+  const total = subtotal + deliveryCharge
+
+  // Helper function to calculate item total
+  const calculateItemTotal = (item) => {
+    const price = parseFloat(item.product?.discount_price || item.product?.regular_price || 0)
+    const quantity = parseInt(item.quantity || 1)
+    return (price * quantity).toFixed(2)
+  }
+
+  // Helper function to get item price
+  const getItemPrice = (item) => {
+    return parseFloat(item.product?.discount_price || item.product?.regular_price || 0).toFixed(2)
+  }
+
+  const handleCheckout = () => {
+    if (cartItems.length === 0) {
+      toast.error('Your cart is empty')
+      return
+    }
+
+    if (!user) {
+      toast.error('Please login to proceed to checkout')
+      return
+    }
+
+    const checkoutData = {
+      items: cartItems.map(item => ({
+        product_id: item.product?.id,
+        product_name: item.product?.product_name,
+        product_image: item.product?.product_image,
+        regular_price: item.product?.regular_price,
+        discount_price: item.product?.discount_price,
+        quantity: item.quantity || 1
+      })),
+      subtotal,
+      deliveryCharge,
+      total
+    }
+    localStorage.setItem('checkout_data', JSON.stringify(checkoutData))
+    navigate('/checkout')
+  }
+
+  if (!user) {
+    return (
+      <div className="mt-[120px] p-8 font-inter min-h-[60vh] flex items-center justify-center">
+        <div className="text-center max-w-md mx-auto">
+          <div className="relative mb-8">
+            <div className="w-32 h-32 mx-auto flex items-center justify-center">
+              <ShoppingCart
+                className="w-24 h-24 text-gray-400 animate-bounce"
+                strokeWidth={1}
+              />
+            </div>
+          </div>
+          <div className="space-y-4">
+            <h2 className="text-3xl font-bold text-gray-800">Please Login</h2>
+            <p className="text-gray-600 text-lg">
+              You need to be logged in to view your cart.
+            </p>
+          </div>
+          <div className="mt-8">
+            <button
+              onClick={openLoginModal}
+              className="inline-flex items-center gap-2 bg-gradient-to-r from-gray-900 to-gray-700 hover:from-gray-800 hover:to-gray-800 text-white px-8 py-4 rounded-full font-semibold text-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 group"
+            >
+              Login to Continue
+              <span className="ml-1 group-hover:translate-x-1 transition-transform duration-300">→</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (isLoading) {
+    return (
+      <Loader message="Loading cart..." />
+    )
+  }
+
+  if (cartItems.length === 0) {
+    return (
+      <div className="mt-[120px] p-8 font-inter min-h-[60vh] flex items-center justify-center">
+        <div className="text-center max-w-md mx-auto">
+          {/* Animated Shopping Cart Icon */}
+          <div className="relative mb-8">
+            <div className="w-32 h-32 mx-auto flex items-center justify-center">
+              <ShoppingCart
+                className="w-24 h-24 text-gray-400 animate-bounce "
+                strokeWidth={1}
+              />
+            </div>
+          </div>
+
+          {/* Animated Text */}
+          <div className="space-y-4">
+            <h2 className="text-3xl font-bold text-gray-800 animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
+              Your cart is empty
+            </h2>
+            <p className="text-gray-600 text-lg animate-fade-in-up" style={{ animationDelay: '0.4s' }}>
+              Looks like you haven't added anything to your cart yet.
+            </p>
+          </div>
+
+          {/* Animated Button */}
+          <div className="mt-8 animate-fade-in-up" style={{ animationDelay: '0.8s' }}>
+            <Link
+              to="/products"
+              className="inline-flex items-center gap-2 bg-gradient-to-r from-gray-900 to-gray-700 hover:from-gray-800 hover:to-gray-800 text-white px-8 py-4 rounded-full font-semibold text-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 group"
+            >
+              <ShoppingCart className="w-5 h-5 group-hover:animate-bounce" />
+              Start Shopping
+              <span className="ml-1 group-hover:translate-x-1 transition-transform duration-300">→</span>
+            </Link>
+          </div>
+
+          {/* Decorative Elements */}
+        </div>
+
+        {/* Custom CSS for animations */}
+        <style>{`
+          @keyframes fade-in-up {
+            from {
+              opacity: 0;
+              transform: translateY(30px);
+            }
+            to {
+              opacity: 1;
+              transform: translateY(0);
+            }
+          }
+          
+          @keyframes float {
+            0%, 100% {
+              transform: translateY(0px);
+            }
+            50% {
+              transform: translateY(-20px);
+            }
+          }
+          
+          .animate-fade-in-up {
+            animation: fade-in-up 0.8s ease-out forwards;
+            opacity: 0;
+          }
+          
+          .animate-float {
+            animation: float 3s ease-in-out infinite;
+          }
+        `}</style>
+      </div>
+    )
+  }
+
+  return (
+    <div>
+      <div className="container">
+        <div
+
+          className="p-3 md:p-[30px] mt-[120px] border shadow-md"
+        >
+          <div className="bg-white ">
+            {/* Table for md and up */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="min-w-full table-auto border-collapse">
+                <thead>
+                  <tr className="border-b border-gray-200 font-inter text-heading text-base">
+                    <th className="text-center py-3 pl-3 md:pl-6 w-24 md:w-32">Image</th>
+                    <th className="text-left py-3 px-2 md:px-6">Product Name</th>
+                    <th className="text-left py-3 px-2 md:px-6 w-24 md:w-32">Price</th>
+                    <th className="text-center py-3 px-2 md:px-6 w-32">Quantity</th>
+                    <th className="text-center py-3 px-2 md:px-6 w-24 md:w-32">Total</th>
+                    <th className="text-center py-3 px-2 md:px-6 w-20 md:w-28">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {cartItems.map((item) => (
+                    <tr
+                      key={item.id}
+                      className="border-b border-gray-100 font-inter text-heading text-sm"
+                    >
+                      <td className="py-3 pl-3 md:pl-6">
+                        <img
+                          src={item.product?.product_image || "/placeholder.svg"}
+                          alt={item.product?.product_name}
+                          className="w-20 h-20 md:w-28 md:h-24 object-cover rounded border bg-gray-400"
+                        />
+                      </td>
+                      <td className="py-3 px-2 md:px-6">
+                        <div>
+                          <div
+                            className="font-medium text-heading text-sm md:text-base leading-6 cursor-pointer hover:text-blue-600 hover:underline"
+                            onClick={() => handleProductClick(item.product?.id)}
+                          >
+                            {item.product?.product_name}
+                          </div>
+                          <div className="text-xs md:text-sm text-gray-500">Code: {item.product?.product_code}</div>
+                        </div>
+                      </td>
+                      <td className="py-3 px-2 md:px-6 text-heading text-sm md:text-base leading-6">
+                        ${getItemPrice(item)}
+                      </td>
+                      <td className="py-3 px-2 md:px-6 text-center">
+                        <div className="flex items-center gap-2 md:gap-4 justify-center">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="bg-[#E5E5E5] h-10 w-10 md:h-[50px] md:w-[50px] rounded-[8px] p-0"
+                            onClick={() => updateQuantity(item.id, Math.max(1, (item.quantity || 1) - 1))}
+                          >
+                            <Minus className="h-4 w-4 md:h-[13px] md:w-[13px]" />
+                          </Button>
+                          <span className="flex items-center justify-center h-10 w-10 md:h-[50px] md:w-[50px] text-center text-sm md:text-lg font-inter font-medium bg-white rounded-[8px] border border-[#E5E5E5]">
+                            {item.quantity || 1}
+                          </span>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="bg-[#E5E5E5] h-10 w-10 md:h-[50px] md:w-[50px] rounded-[8px] p-0"
+                            onClick={() => updateQuantity(item.id, (item.quantity || 1) + 1)}
+                          >
+                            <Plus className="h-4 w-4 md:h-[13px] md:w-[13px]" />
+                          </Button>
+                        </div>
+                      </td>
+                      <td className="py-3 px-2 md:px-6 text-center text-heading font-medium text-sm md:text-base">
+                        ${calculateItemTotal(item)}
+                      </td>
+                      <td className="py-3 px-2 md:px-6 text-center">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="p-0 text-gray-500 hover:text-red-500 hover:bg-red-50 rounded"
+                          onClick={() => handleDeleteClick(item)}
+                          aria-label={`Remove ${item.product?.product_name} from cart`}
+                        >
+                          <Trash2 size={20} className="h-6 w-6 md:h-10 md:w-10" />
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile stacked cards for small screens */}
+            <div className="md:hidden space-y-4 p-4">
+              {cartItems.map(item => (
+                <div key={item.id} className="border rounded-md p-4 bg-white shadow">
+                  <div className="flex gap-4">
+                    <img
+                      src={item.product?.product_image || "/placeholder.svg"}
+                      alt={item.product?.product_name}
+                      className="w-24 h-24 object-cover rounded border bg-gray-400 flex-shrink-0"
+                    />
+                    <div className="flex flex-col flex-grow">
+                      <div
+                        className="font-semibold text-lg cursor-pointer hover:text-blue-600 hover:underline"
+                        onClick={() => handleProductClick(item.product?.id)}
+                      >
+                        {item.product?.product_name}
+                      </div>
+                      <div className="text-gray-500 text-sm mb-2">Code: {item.product?.product_code}</div>
+                      <div className="text-heading font-medium mb-2">${getItemPrice(item)}</div>
+                      <div className="flex items-center gap-3 mb-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="bg-[#E5E5E5] h-8 w-8 rounded"
+                          onClick={() => updateQuantity(item.id, Math.max(1, (item.quantity || 1) - 1))}
+                        >
+                          <Minus className="h-4 w-4" />
+                        </Button>
+                        <span className="w-8 text-center font-medium">{item.quantity || 1}</span>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="bg-[#E5E5E5] h-8 w-8 rounded"
+                          onClick={() => updateQuantity(item.id, (item.quantity || 1) + 1)}
+                        >
+                          <Plus className="h-4 w-4" />
+                        </Button>
+                      </div>
+                      <div className="font-semibold text-heading mb-2">
+                        Total: ${calculateItemTotal(item)}
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="border-red-500 text-red-500 hover:bg-red-50 w-full"
+                        onClick={() => handleDeleteClick(item)}
+                      >
+                        Remove
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Order Summary Section */}
+        <div className="mt-8 max-w-md md:max-w-lg lg:max-w-xl ml-auto shadow-md border">
+          <div className="bg-white rounded-md">
+            <div className="bg-white p-6 font-inter ">
+              <h2 className="text-2xl md:text-3xl font-medium text-heading mb-6 text-center">Order Summary</h2>
+
+              <div className="space-y-4 mb-6 text-base md:text-lg">
+                <div className="flex justify-between items-center">
+                  <span className="text-heading">Price</span>
+                  <span className="font-medium">KD {subtotal.toFixed(2)}</span>
+                </div>
+
+                <div className="flex justify-between items-center">
+                  <span className="text-heading">Delivery Charge</span>
+                  <span className="font-medium">KD {deliveryCharge.toFixed(2)}</span>
+                </div>
+
+                <div className="flex justify-between items-center">
+                  <span className="text-heading">Subtotal</span>
+                  <span className="font-medium">KD {subtotal.toFixed(2)}</span>
+                </div>
+
+                <hr className="border-gray-200" />
+
+                <div className="flex justify-between items-center text-lg md:text-xl">
+                  <span className="font-medium">Total</span>
+                  <span className="font-bold">KD {total.toFixed(2)}</span>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <Button
+                  className="w-full bg-black hover:bg-gray-800 text-white py-4 text-lg font-medium rounded"
+                  onClick={handleCheckout}
+                >
+                  Checkout
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteModal && (
+        <div className="fixed inset-0 bg-white/90 bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4 shadow-xl">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-lg font-semibold text-heading">Confirm Delete</h3>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleCancelDelete}
+                className="p-1 hover:bg-gray-100 rounded"
+              >
+                <X className="h-5 w-5" />
+              </Button>
+            </div>
+
+            <div className="mb-6">
+              <p className="text-gray-600 mb-4">
+                Are you sure you want to remove this item from your cart?
+              </p>
+
+              {itemToDelete && (
+                <div className="flex items-center gap-3 p-3 bg-gray-50 rounded border">
+                  <img
+                    src={itemToDelete.product?.product_image || "/placeholder.svg"}
+                    alt={itemToDelete.product?.product_name}
+                    className="w-12 h-12 object-cover rounded border bg-gray-400"
+                  />
+                  <div>
+                    <div className="font-medium text-sm">{itemToDelete.product?.product_name}</div>
+                    <div className="text-xs text-gray-500">
+                      Qty: {itemToDelete.quantity || 1} × ${getItemPrice(itemToDelete)}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex gap-3">
+              <Button
+                variant="outline"
+                onClick={handleCancelDelete}
+                className="flex-1 border-gray-300 text-gray-700 hover:bg-gray-50"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleConfirmDelete}
+                className="flex-1 bg-red-500 hover:bg-red-600 text-white"
+              >
+                Yes, Remove
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default CartTable

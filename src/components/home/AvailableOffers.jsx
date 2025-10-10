@@ -1,0 +1,249 @@
+"  ";
+
+import { motion, AnimatePresence } from "framer-motion";
+import Title from "../reusable/Title";
+import useFetch from "@/hooks/use-fetch";
+import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
+import SwiperCarousel from "../reusable/SwiperCarousel";
+import { MoveRight } from "lucide-react";
+
+const CARDS_TO_SHOW = 3;
+
+const AvailableOffers = () => {
+  const { data: offers, loading, error } = useFetch("/get-all-offers");
+  console.log("Offers Data:", offers);
+  const [start, setStart] = useState(0);
+  const [direction, setDirection] = useState(0);
+
+  // Looping carousel logic for 3 cards
+  const total = offers?.data?.length || 0;
+  const visibleOffers = [];
+  for (let i = 0; i < CARDS_TO_SHOW; i++) {
+    const idx = (start + i) % total;
+    if (offers?.data?.[idx]) {
+      visibleOffers.push(offers.data[idx]);
+    }
+  }
+
+  // Arrow controls with direction tracking
+  const handlePrev = () => {
+    setDirection(1); // left direction
+    setStart((prev) => (prev - 1 + total) % total);
+  };
+
+  const handleNext = () => {
+    setDirection(0); // right direction
+    setStart((prev) => (prev + 1) % total);
+  };
+
+  // Auto scroll every 5 seconds with direction
+  // Always auto-advance when there are offers (even if <= CARDS_TO_SHOW)
+  useEffect(() => {
+    if (total === 0) return;
+    const timer = setInterval(() => {
+      setDirection(0); // auto scroll always goes right
+      setStart((prev) => (prev + 1) % total);
+    }, 5000);
+    return () => clearInterval(timer);
+    // depend only on total so the interval doesn't get recreated on every tick
+  }, [total]);
+
+  // Animation variants for smooth card transitions
+  const cardVariants = {
+    enter: (direction) => ({
+      x: direction === 0 ? 300 : -300,
+      opacity: 0,
+      scale: 0.9,
+    }),
+    center: {
+      x: 0,
+      opacity: 1,
+      scale: 1,
+    },
+    exit: (direction) => ({
+      x: direction === 0 ? -300 : 300,
+      opacity: 0,
+      scale: 0.9,
+    }),
+  };
+
+  return (
+    <div className="container mx-auto px-4 overflow-x-hidden ">
+      {/* Centered Title and Text */}
+      <div className="hidden lg:flex flex-col items-center justify-center mb-8 text-center">
+        <Title title="Most Availed" subtitle={" Offers"} />
+        <p className="text-sm md:text-lg text-muted-foreground max-w-2xl my-2.5">
+          "Take advantage of our most availed skincare offers for a radiant
+          complexion. Transform your beauty routine with these unbeatable
+          deals."
+        </p>
+      </div>
+
+      {/* Desktop Cards with Directional Animation - 3 columns */}
+      <div className="hidden lg:block relative overflow-hidden">
+        <div className="grid grid-cols-3 gap-6 pt-2 mt-10 mb-28">
+          <AnimatePresence mode="popLayout" initial={false} custom={direction}>
+            {visibleOffers.map(
+              (offer, index) =>
+                offer && (
+                  <motion.div
+                    key={`${offer.id}-${start}-${index}`}
+                    custom={direction}
+                    variants={cardVariants}
+                    initial="enter"
+                    animate="center"
+                    exit="exit"
+                    transition={{
+                      x: { type: "spring", stiffness: 300, damping: 30 },
+                      opacity: { duration: 0.3 },
+                      scale: { duration: 0.3 }
+                    }}
+                    layout
+                  >
+                    <motion.div
+                      className="relative group overflow-hidden bg-white shadow-sm hover:shadow-xl transition-all duration-500 border border-gray-100"
+                      whileHover={{ y: -5, transition: { duration: 0.3 } }}
+                    >
+                      {/* Offer ribbon banner */}
+                      <div className="absolute top-4 left-4 z-10">
+                        <div className="relative">
+                          {/* Main ribbon shape */}
+                          <div
+                            className="relative px-6 py-2 text-white text-sm font-bold shadow-lg transform transition-transform duration-300 group-hover:scale-110"
+                            style={{
+                              backgroundColor: '#CFA54B',
+                              clipPath: 'polygon(0% 0%, calc(100% - 15px) 0%, 100% 50%, calc(100% - 15px) 100%, 0% 100%, 15px 50%)'
+                            }}
+                          >
+                            <span className="relative z-10 drop-shadow-sm">{offer.offer_name || 'Special Offer'}</span>
+
+                            {/* Decorative dots */}
+                            <div className="absolute left-2 top-1/2 transform -translate-y-1/2 w-1 h-1 bg-white opacity-60 rounded-full"></div>
+                            <div className="absolute right-2 top-1/2 transform -translate-y-1/2 w-1 h-1 bg-white opacity-60 rounded-full"></div>
+                          </div>
+
+                          {/* Ribbon fold effect */}
+                          <div
+                            className="absolute -bottom-2 left-0 w-4 h-4 transform rotate-45"
+                            style={{
+                              backgroundColor: '#E4C47F',
+                              clipPath: 'polygon(0% 0%, 100% 0%, 0% 100%)'
+                            }}
+                          ></div>
+
+                          {/* Shine effect */}
+                          <div
+                            className="absolute top-0 left-0 w-full h-full opacity-20 transform transition-transform duration-300 group-hover:translate-x-full"
+                            style={{
+                              background: 'linear-gradient(45deg, transparent 30%, rgba(255,255,255,0.8) 50%, transparent 70%)',
+                              clipPath: 'polygon(0% 0%, calc(100% - 15px) 0%, 100% 50%, calc(100% - 15px) 100%, 0% 100%, 15px 50%)'
+                            }}
+                          ></div>
+                        </div>
+                      </div>
+
+                      <div className="w-full aspect-square bg-gray-100 overflow-hidden">
+                        <motion.div
+                          className="mx-auto h-full w-full relative flex items-center justify-center overflow-hidden"
+                          whileHover={{ scale: 1.05 }}
+                          transition={{ duration: 0.3 }}
+                        >
+                          <img
+                            src={offer.image}
+                            alt={`Offer ${offer.offer_name}`}
+                            className="h-full w-full object-cover"
+                            loading="lazy"
+                          />
+                        </motion.div>
+                      </div>
+                    </motion.div>
+                  </motion.div>
+                )
+            )}
+          </AnimatePresence>
+        </div>
+        {/* View All button bottom center for desktop */}
+        <div className="flex justify-center mt-2 mb-4">
+          <Link
+            to="/offers"
+            className="text-[16px] flex items-center gap-2 md:text-[20px] font-medium text-accent bg-accent-foreground px-6 py-1.5 font-kaiseiHarunoUmi cursor-pointer hover:bg-accent-foreground/80"
+          >
+            View All <span className="inline-block items-center"><MoveRight /></span>
+          </Link>
+        </div>
+        {/* "View All" button only shown on desktop */}
+        {/* <div className="hidden lg:flex justify-center mt-5 mb-[26px]">
+          <Link href="/offers" className="text-[16px] md:text-[20px] font-medium text-heading font-kaiseiHarunoUmi cursor-pointer hover:underline">
+            View All Offers
+          </Link>
+        </div> */}
+      </div>
+
+      {/* Mobile Swiper Carousel - Keep original for mobile */}
+      <div className="lg:hidden">
+        <SwiperCarousel
+          title="Most Availed" subtitle={" Offers"}
+          items={offers?.data}
+          slidesPerView={2}
+          viewAllLink="/offers"
+          renderSlide={(offer) => (
+            <div className="relative group overflow-hidden">
+              {/* Offer ribbon banner */}
+              <div className="absolute top-4 left-4 z-10">
+                <div className="relative">
+                  {/* Main ribbon shape */}
+                  <div
+                    className="relative px-6 py-2 text-white text-sm font-bold shadow-lg transform transition-transform duration-300 group-hover:scale-110"
+                    style={{
+                      backgroundColor: '#CFA54B',
+                      clipPath: 'polygon(0% 0%, calc(100% - 15px) 0%, 100% 50%, calc(100% - 15px) 100%, 0% 100%, 15px 50%)'
+                    }}
+                  >
+                    <span className="relative z-10 drop-shadow-sm">{offer.offer_name || 'Special Offer'}</span>
+
+                    {/* Decorative dots */}
+                    <div className="absolute left-2 top-1/2 transform -translate-y-1/2 w-1 h-1 bg-white opacity-60 rounded-full"></div>
+                    <div className="absolute right-2 top-1/2 transform -translate-y-1/2 w-1 h-1 bg-white opacity-60 rounded-full"></div>
+                  </div>
+
+                  {/* Ribbon fold effect */}
+                  <div
+                    className="absolute -bottom-2 left-0 w-4 h-4 transform rotate-45"
+                    style={{
+                      backgroundColor: '#E4C47F',
+                      clipPath: 'polygon(0% 0%, 100% 0%, 0% 100%)'
+                    }}
+                  ></div>
+
+                  {/* Shine effect */}
+                  <div
+                    className="absolute top-0 left-0 w-full h-full opacity-20 transform transition-transform duration-300 group-hover:translate-x-full"
+                    style={{
+                      background: 'linear-gradient(45deg, transparent 30%, rgba(255,255,255,0.8) 50%, transparent 70%)',
+                      clipPath: 'polygon(0% 0%, calc(100% - 15px) 0%, 100% 50%, calc(100% - 15px) 100%, 0% 100%, 15px 50%)'
+                    }}
+                  ></div>
+                </div>
+              </div>
+
+              <div className="w-full aspect-square bg-gray-100">
+                <div className="mx-auto h-full w-full relative flex items-center justify-center overflow-hidden">
+                  <img
+                    src={offer.image}
+                    alt={`Offer ${offer.offer_name}`}
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    loading="lazy"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+        />
+      </div>
+      <hr className="border-[#f1efef] mb-10" />
+    </div>
+  );
+};
+
+export default AvailableOffers;
