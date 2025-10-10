@@ -155,14 +155,14 @@ const BlogPost = () => {
 
         {/* Posts Count Info */}
         {totalPosts > 0 && (
-          <div className="text-center text-gray-600 text-sm mb-6">
+          <div className="text-center text-gray-600 text-sm my-6">
             Showing {startIndex + 1}-{Math.min(startIndex + postsPerPage, totalPosts)} of {totalPosts} posts
           </div>
         )}
 
         {/* Horizontal line only when there are posts */}
         {totalPosts > 0 && (
-          <hr className="border-[#BEBEBE] mb-16 md:mb-32 lg:mb-[160px]" />
+          <hr className="border-[#e9e8e8] mb-16 md:mb-32 lg:mb-[160px]" />
         )}
       </div>
     </>

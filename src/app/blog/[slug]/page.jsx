@@ -1,5 +1,3 @@
-"  ";
-
 import SectionBanner from "@/components/reusable/SectionBanner";
 import Image from "next/image";
 import blog1 from "../../../../public/blog1.png";
@@ -39,7 +37,6 @@ const BlogDetail = () => {
   const token = user?.token || null;
   const blog_id = slug;
 
-  // ✅ Fetch blog & comments
   useEffect(() => {
     const fetchBlog = async () => {
       try {

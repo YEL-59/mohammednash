@@ -194,7 +194,7 @@ const OffersPage = () => {
                                 <div
                                   className="relative px-6 py-2 text-white text-sm font-bold shadow-lg transform transition-transform duration-300 group-hover:scale-110"
                                   style={{
-                                    backgroundColor: '#A96E46',
+                                    backgroundColor: '#CFA54B',
                                     clipPath: 'polygon(0% 0%, calc(100% - 15px) 0%, 100% 50%, calc(100% - 15px) 100%, 0% 100%, 15px 50%)'
                                   }}
                                 >
@@ -209,7 +209,7 @@ const OffersPage = () => {
                                 <div
                                   className="absolute -bottom-2 left-0 w-4 h-4 transform rotate-45"
                                   style={{
-                                    backgroundColor: '#8B5A3C',
+                                    backgroundColor: '#E4C47F',
                                     clipPath: 'polygon(0% 0%, 100% 0%, 0% 100%)'
                                   }}
                                 ></div>
@@ -234,7 +234,7 @@ const OffersPage = () => {
                                 <Image
                                   src={offer.image}
                                   alt={`Offer ${offer.offer_name}`}
-                                  className="max-w-full max-h-full object-contain"
+                                  className="h-full w-full object-cover"
                                   width={1000}
                                   height={1000}
                                   onError={(e) => {
@@ -274,7 +274,7 @@ const OffersPage = () => {
                       <div
                         className="relative px-6 py-2 text-white text-sm font-bold shadow-lg transform transition-transform duration-300 group-hover:scale-110"
                         style={{
-                          backgroundColor: '#A96E46',
+                          backgroundColor: '#CFA54B',
                           clipPath: 'polygon(0% 0%, calc(100% - 15px) 0%, 100% 50%, calc(100% - 15px) 100%, 0% 100%, 15px 50%)'
                         }}
                       >
@@ -289,7 +289,7 @@ const OffersPage = () => {
                       <div
                         className="absolute -bottom-2 left-0 w-4 h-4 transform rotate-45"
                         style={{
-                          backgroundColor: '#8B5A3C',
+                          backgroundColor: '#E4C47F',
                           clipPath: 'polygon(0% 0%, 100% 0%, 0% 100%)'
                         }}
                       ></div>
