@@ -1,11 +1,10 @@
 import SectionBanner from "@/components/reusable/SectionBanner";
-import Image from "next/image";
 import blog1 from "../../../../public/blog1.png";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import NewsLetter from "@/components/home/NewsLetter";
-import { useParams } from "next/navigation";
+import { useParams, useLocation } from "react-router-dom";
 import axios from "axios";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -14,6 +13,12 @@ import { useAuth } from "@/context/AuthContext";
 
 const BlogDetail = () => {
   const { slug } = useParams();
+  const location = useLocation();
+
+  // Get id from query parameter if available, otherwise use route parameter
+  const searchParams = new URLSearchParams(location.search);
+  const blogId = searchParams.get('id') || slug;
+
   const [blog, setBlog] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -35,7 +40,7 @@ const BlogDetail = () => {
 
   const { user } = useAuth();
   const token = user?.token || null;
-  const blog_id = slug;
+  const blog_id = blogId;
 
   useEffect(() => {
     const fetchBlog = async () => {
@@ -177,11 +182,9 @@ const BlogDetail = () => {
     <div>
       <SectionBanner title="Blog" />
       <div className="mt-8 md:mt-[120px] max-w-[983px] w-full px-4 mx-auto">
-        <Image
+        <img
           src={blog?.image || blog1.src}
           alt={blog?.title || "Blog image"}
-          width={983}
-          height={741}
           className="w-full h-auto max-h-[741px] object-cover object-center rounded-lg"
         />
       </div>

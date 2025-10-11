@@ -1,6 +1,4 @@
-"  ";
-
-import { useParams } from "next/navigation";
+import { useParams, useLocation } from "react-router-dom";
 import { useEffect, useState, useCallback } from "react";
 import axios from "axios";
 
@@ -18,19 +16,25 @@ const productCache = new Map();
 
 const ProductDetailsPage = () => {
   const { id } = useParams();
+  const location = useLocation();
+
+  // Get id from query parameter if available, otherwise use route parameter
+  const searchParams = new URLSearchParams(location.search);
+  const productId = searchParams.get('id') || id;
+
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   const fetchProduct = useCallback(async () => {
-    if (!id) {
+    if (!productId) {
       setError("Product ID is required");
       setLoading(false);
       return;
     }
 
     // Check cache first
-    const cacheKey = `product-${id}`;
+    const cacheKey = `product-${productId}`;
     const cached = productCache.get(cacheKey);
 
     if (cached && Date.now() - cached.timestamp < 5 * 60 * 1000) {
@@ -48,7 +52,7 @@ const ProductDetailsPage = () => {
 
       const res = await axios.post(
         `${import.meta.env.VITE_API_BASE_URL}/product-details`,
-        { id },
+        { id: productId },
         {
           signal: controller.signal,
           timeout: 10000
@@ -77,7 +81,7 @@ const ProductDetailsPage = () => {
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [productId]);
 
   useEffect(() => {
     fetchProduct();
@@ -142,7 +146,7 @@ const ProductDetailsPage = () => {
             description={description}
             short_description={shortDescription}
             additional_description={additionalDescription}
-            productId={id}
+            productId={productId}
           />
         </div>
       </div>
@@ -150,7 +154,7 @@ const ProductDetailsPage = () => {
       {/* Related Products */}
       <div className="pt-16 lg:pt-24 bg-white">
         <RelatedProducts
-          productId={id}
+          productId={productId}
           categoryId={product.data?.category_id}
         />
       </div>

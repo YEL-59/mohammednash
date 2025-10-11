@@ -1,5 +1,5 @@
 // components/TranslatedText.js - Component for individual text translation
-"  ";
+
 
 import { useState, useEffect } from "react";
 import { useLanguage } from "@/context/TranslationContext";

@@ -1,8 +1,8 @@
-"  ";
+
 
 import { Button } from "@/components/ui/button";
 import { Minus, Plus, ShoppingCart, Heart, Share2, Shield, Truck } from "lucide-react";
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useEffect } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { useLoginModal } from "@/context/LoginModalContext";
@@ -24,7 +24,6 @@ const useCart = () => {
 
   const addToCart = useCallback(async (product, quantity) => {
     if (!user) {
-      toast.error("Please login to add products to cart");
       openLoginModal();
       return false;
     }
@@ -36,7 +35,6 @@ const useCart = () => {
 
     const token = getAuthToken();
     if (!token) {
-      toast.error("Please login to add products to cart");
       openLoginModal();
       return false;
     }
@@ -112,11 +110,20 @@ const ProductInfo = ({ product }) => {
   const [quantity, setQuantity] = useState(1);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [isWishlisted, setIsWishlisted] = useState(false);
+  const [isWishlistLoading, setIsWishlistLoading] = useState(false);
 
   const { addToCart } = useCart();
+  const { user } = useAuth();
+  const { openLoginModal } = useLoginModal();
 
   const data = product?.data || {};
   const inventory = data?.inventory || {};
+
+  useEffect(() => {
+    if (typeof data.is_wishlisted !== "undefined") {
+      setIsWishlisted(Boolean(data.is_wishlisted));
+    }
+  }, [data.is_wishlisted]);
 
   // Memoized calculations
   const priceInfo = useMemo(() => {
@@ -183,10 +190,63 @@ const ProductInfo = ({ product }) => {
   }, [data.product_name, data.short_description]);
 
   const handleWishlist = useCallback(async () => {
-    // Wishlist implementation would go here
-    setIsWishlisted(!isWishlisted);
-    toast.success(!isWishlisted ? "Added to wishlist" : "Removed from wishlist");
-  }, [isWishlisted]);
+    if (isWishlistLoading) return;
+
+    if (!user) {
+      openLoginModal();
+      return;
+    }
+
+    const productId = data?.id;
+    if (!productId) {
+      toast.error("Product information is missing");
+      return;
+    }
+
+    setIsWishlistLoading(true);
+
+    try {
+      const formData = new FormData();
+      formData.append("product_id", productId);
+
+      const endpoint = isWishlisted ? "/wishlist-delete" : "/wishlist/create";
+
+      const response = await axios.post(
+        `${import.meta.env.VITE_API_BASE_URL}${endpoint}`,
+        formData,
+        {
+          headers: {
+            Authorization: `Bearer ${user.token}`,
+            "Content-Type": "multipart/form-data",
+          },
+        }
+      );
+
+      if (response.status === 200 || response.status === 201) {
+        const nextState = !isWishlisted;
+        setIsWishlisted(nextState);
+        window.dispatchEvent(new Event("wishlistUpdated"));
+        toast.success(nextState ? "Added to wishlist" : "Removed from wishlist");
+      } else {
+        throw new Error(`API returned status: ${response.status}`);
+      }
+    } catch (error) {
+      console.error("Error updating wishlist:", error);
+
+      if (error.response?.status === 401) {
+        toast.error("Please login again to continue");
+        openLoginModal();
+      } else if (error.response?.status === 404) {
+        toast.error("Wishlist endpoint not found. Please check the API URL.");
+      } else if (error.response?.status === 500) {
+        toast.error("Server error. Please try again later.");
+      } else {
+        toast.error(`Failed to ${isWishlisted ? "remove from" : "add to"} wishlist. Please try again.`);
+      }
+    } finally {
+      setIsWishlistLoading(false);
+    }
+  }, [data?.id, isWishlisted, isWishlistLoading, openLoginModal, user]);
 
   return (
     <div className="space-y-6">
@@ -202,6 +262,7 @@ const ProductInfo = ({ product }) => {
               size="sm"
               onClick={handleWishlist}
               className="p-2 h-auto"
+              disabled={isWishlistLoading}
             >
               <Heart
                 className={`w-5 h-5 ${isWishlisted ? "fill-red-500 text-red-500" : "text-gray-600"}`}

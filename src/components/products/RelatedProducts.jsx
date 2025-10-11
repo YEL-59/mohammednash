@@ -1,4 +1,4 @@
-"  "
+
 import SwiperCarousel from "../reusable/SwiperCarousel";
 import ProductCard from "./ProductCard";
 import { useState, useEffect } from "react";

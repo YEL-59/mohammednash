@@ -1,4 +1,4 @@
-"  ";
+
 import SectionBanner from "@/components/reusable/SectionBanner";
 import ChangePassword from "@/components/profile/ChangePassword";
 import NewsLetter from "@/components/home/NewsLetter";

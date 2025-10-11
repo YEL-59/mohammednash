@@ -1,11 +1,11 @@
-"  ";
+
 
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Navigation } from "swiper/modules";
 import "swiper/css";
 import "swiper/css/navigation";
 
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import model from "../../../public/nlproductm.png";
 import cart from "../../../public/cart.svg";
 import { useRef, useState } from "react";
@@ -34,7 +34,6 @@ const NewsLetter = ({ className }) => {
   const handleAddToCart = (product) => {
     // Check if user is authenticated
     if (!user) {
-      toast.error("Please login to add products to cart");
       openLoginModal();
       return;
     }
@@ -113,14 +112,14 @@ const NewsLetter = ({ className }) => {
               className="bg-white hover:bg-gray-100 border cursor-pointer p-3 rounded-full transition"
               aria-label="Previous offer"
             >
-              <ArrowLeft className="text-heading" size={16} />
+              <ChevronLeft className="text-heading" size={16} />
             </button>
             <button
               ref={nextRef}
               className="bg-white hover:bg-gray-100 border cursor-pointer p-3 rounded-full transition"
               aria-label="Next offer"
             >
-              <ArrowRight className="text-heading" size={16} />
+              <ChevronRight className="text-heading" size={16} />
             </button>
           </div>
         </div>

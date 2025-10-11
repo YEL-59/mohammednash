@@ -1,7 +1,7 @@
-"  ";
+
 
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronLeft, ChevronRight, Heart, MoveRight, ShoppingCart } from "lucide-react";
+import { Heart, MoveRight, ShoppingCart } from "lucide-react";
 import Title from "../reusable/Title";
 import useFetch from "@/hooks/use-fetch";
 import { useEffect, useState } from "react";
@@ -10,7 +10,6 @@ import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useLoginModal } from "@/context/LoginModalContext";
-import { Button } from "../ui/button";
 
 const CARDS_TO_SHOW = 4;
 
@@ -381,7 +380,7 @@ function ProductCard({ product, isMobile = false, isWishlist = false, onWishlist
 
       {/* Product Image Container */}
       <div className="relative px-10 md:h-auto py-12 bg-gradient-to-br from-gray-50 to-gray-100/60 overflow-hidden">
-        <Link to={`/products/${product.id}`} className="block">
+        <Link to={`/products/details?product-details&id=${product.id}`} className="block">
           {imageUrl && !imageError ? (
             <img
               src={imageUrl}
@@ -452,7 +451,7 @@ function ProductCard({ product, isMobile = false, isWishlist = false, onWishlist
 
       {/* Product Info */}
       <div className="relative bg-white p-5 border-t border-gray-100">
-        <Link to={`/products/${product.id}`} className="block">
+        <Link to={`/products/details?product-details&id=${product.id}`} className="block">
           <h3 className="text-[19px] font-lato leading-[28px] text-gray-800 group-hover:text-[#cfa54b] transition-all duration-300 cursor-pointer line-clamp-2 font-semibold mb-3 group-hover:translate-x-1">
             {product.product_name}
           </h3>

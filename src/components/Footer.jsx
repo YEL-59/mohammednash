@@ -31,8 +31,11 @@ const Footer = () => {
     tiktok: TikTokIcon,
   };
 
+  const currentYear = new Date().getFullYear();
+
+
   return (
-    <footer className="bg-[#161616] text-white py-15  font-inter">
+    <footer className="bg-[#161616] text-white pt-15 pb-4 font-inter">
       <div className="container pt-10">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12">
           {/* Left Section - Logo and Social IcoFs */}
@@ -151,7 +154,12 @@ const Footer = () => {
             </div>
           </div>
         </div>
-        <hr className="border-[#292929] mt-10" />
+        <hr className="border-[#292929] my-8" />
+      </div>
+      <div className="container">
+        <p className="text-sm text-muted text-center">
+          © {currentYear} Allurdevine. All rights reserved.
+        </p>
       </div>
     </footer>
   );

@@ -1,13 +1,13 @@
-"  ";
+
 import SectionBanner from "@/components/reusable/SectionBanner";
 import Title from "@/components/reusable/Title";
-import Image from "next/image";
+
 import NewsLetter from "@/components/home/NewsLetter";
 import useFetch from "@/hooks/use-fetch";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 const CARDS_TO_SHOW = 2;
 
@@ -148,7 +148,7 @@ const OffersPage = () => {
                   className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/90 backdrop-blur-sm border border-white/20 shadow-lg hover:bg-white hover:shadow-xl transition-all duration-300 hover:scale-105"
                   aria-label="Previous offer"
                 >
-                  <ArrowLeft className="w-4 h-4 md:w-5 md:h-5 text-[#cfa54b]" />
+                  <ChevronLeft className="w-4 h-4 md:w-5 md:h-5 text-[#cfa54b]" />
                 </Button>
                 <Button
                   onClick={handleNext}
@@ -157,7 +157,7 @@ const OffersPage = () => {
                   className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/90 backdrop-blur-sm border border-white/20 shadow-lg hover:bg-white hover:shadow-xl transition-all duration-300 hover:scale-105"
                   aria-label="Next offer"
                 >
-                  <ArrowRight className="w-4 h-4 md:w-5 md:h-5 text-[#cfa54b]" />
+                  <ChevronRight className="w-4 h-4 md:w-5 md:h-5 text-[#cfa54b]" />
                 </Button>
               </div>
             </div>
@@ -231,7 +231,7 @@ const OffersPage = () => {
                                 whileHover={{ scale: 1.05 }}
                                 transition={{ duration: 0.3 }}
                               >
-                                <Image
+                                <img
                                   src={offer.image}
                                   alt={`Offer ${offer.offer_name}`}
                                   className="h-full w-full object-cover"
@@ -305,7 +305,7 @@ const OffersPage = () => {
                     </div>
                   </div>
 
-                  <Image
+                  <img
                     src={offer.image}
                     alt={`Offer ${offer.offer_name}`}
                     className="w-full h-[400px] object-cover transition-transform duration-300 group-hover:scale-105"

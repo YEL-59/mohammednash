@@ -1,4 +1,3 @@
-'  '
 import axios from "axios";
 import { Heart, ShoppingCart } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -190,7 +189,7 @@ const ProductCard = ({ product, isWishlist = false, onWishlistChange }) => {
 
       {/* Product Image Container */}
       <div className="relative px-10 md:h-auto py-12 bg-gradient-to-br from-gray-50 to-gray-100/60 overflow-hidden">
-        <Link to={`/products/${product.id}`} className="block">
+        <Link to={`/products/details?product-details&id=${product.id}`} className="block">
           {product.product_image ? (
             <img
               src={product.product_image}
@@ -262,7 +261,7 @@ const ProductCard = ({ product, isWishlist = false, onWishlistChange }) => {
 
       {/* Product Info */}
       <div className="relative bg-white p-5 border-t border-gray-100">
-        <Link href={`/products/${product.id}`} className="block">
+        <Link to={`/products/details?product-details&id=${product.id}`} className="block">
           <h3 className="text-[19px] font-lato leading-[28px] text-gray-800 group-hover:text-[#cfa54b] transition-all duration-300 cursor-pointer line-clamp-2 font-semibold mb-3 group-hover:translate-x-1">
             {product.product_name}
           </h3>

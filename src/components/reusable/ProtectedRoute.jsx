@@ -1,4 +1,4 @@
-"  ";
+
 import { useAuth } from "@/context/AuthContext";
 import { useLoginModal } from "@/context/LoginModalContext";
 import { useRouter } from "next/navigation";
@@ -14,14 +14,9 @@ const ProtectedRoute = ({ children }) => {
   useEffect(() => {
     const checkAuth = () => {
       const stored = localStorage.getItem("auth_user");
-      console.log("ProtectedRoute - stored user:", stored);
-      console.log("ProtectedRoute - context user:", user);
-      console.log("ProtectedRoute - isLoading:", isLoading);
-
-      // Only proceed if AuthContext has finished loading
+     
       if (!isLoading) {
         if (!stored && !user) {
-          console.log("ProtectedRoute - No user found, redirecting to home");
           toast.error("Please login to access this page");
           openLoginModal();
           router.push("/");

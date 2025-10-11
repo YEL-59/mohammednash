@@ -1,17 +1,18 @@
-"  ";
+
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Tag, CheckCircle, XCircle, Smartphone, Banknote } from "lucide-react";
+import { Tag, CheckCircle, XCircle } from "lucide-react";
 import SectionBanner from "@/components/reusable/SectionBanner";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import axiosInstance from "@/lib/axiosInstance";
 import { useAuth } from "@/context/AuthContext";
-import Image from "next/image";
+
 import Loader from "@/components/reusable/Loader";
+import SuccessModal from "./components/SuccessModal";
 
 
 const CheckoutForm = () => {
@@ -37,8 +38,50 @@ const CheckoutForm = () => {
   });
   const [formErrors, setFormErrors] = useState({});
   const [saveDetails, setSaveDetails] = useState(false);
+  const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
+  const [recentOrder, setRecentOrder] = useState(null);
   const router = useRouter();
   const { user } = useAuth();
+
+  const isResponseSuccessful = (response) => {
+    const payload = response?.data;
+    if (!payload) return false;
+
+    const { status, success, statusCode, status_code, message } = payload;
+
+    if (typeof status === "boolean") return status;
+    if (typeof status === "number") return status === 1 || status === 200;
+    if (typeof status === "string") {
+      const normalized = status.toLowerCase();
+      if (["1", "true", "success", "ok"].includes(normalized)) return true;
+    }
+
+    if (typeof success === "boolean") return success;
+    if (typeof success === "number") return success === 1 || success === 200;
+    if (typeof success === "string") {
+      const normalized = success.toLowerCase();
+      if (["1", "true", "success", "ok"].includes(normalized)) return true;
+    }
+
+    if (typeof statusCode === "number") return statusCode >= 200 && statusCode < 300;
+    if (typeof status_code === "number") return status_code >= 200 && status_code < 300;
+
+    if (typeof message === "string") {
+      const normalizedMessage = message.toLowerCase();
+      if (normalizedMessage.includes("success")) return true;
+    }
+
+    return false;
+  };
+
+  const extractOrderData = (response) => {
+    const payload = response?.data;
+    if (!payload) return null;
+    if (payload.data) return payload.data;
+    if (payload.order) return payload.order;
+    if (payload.result) return payload.result;
+    return null;
+  };
 
   useEffect(() => {
     const loadCheckoutData = () => {
@@ -211,7 +254,7 @@ const CheckoutForm = () => {
           }
         );
 
-        if (response.data.status) {
+        if (isResponseSuccessful(response)) {
           toast.success("Order placed successfully!");
 
           // Save shipping address if requested
@@ -240,10 +283,12 @@ const CheckoutForm = () => {
           // Dispatch cart update event to update navbar cart count
           window.dispatchEvent(new Event('cartUpdated'));
 
-          // Redirect to success page or home
-          router.push("/");
+          // Show success modal with order details
+          setRecentOrder(extractOrderData(response));
+          setIsSuccessModalOpen(true);
         } else {
-          throw new Error(response.data.message || "Failed to create order");
+          const message = response?.data?.message || "Failed to create order";
+          throw new Error(message);
         }
       }
       // If online payment (visa, mastercard, apple pay, knet), redirect to payment gateway
@@ -258,15 +303,20 @@ const CheckoutForm = () => {
           }
         );
 
-        if (response.data.status && response.data.data?.payment_url) {
+        const orderDetails = extractOrderData(response);
+
+        if (isResponseSuccessful(response) && orderDetails?.payment_url) {
           // Save shipping address if requested
           if (saveDetails) saveShippingAddress();
 
           // Store order info for later reference
-          localStorage.setItem('pending_order', JSON.stringify({
-            order_id: response.data.data.order_id,
-            order_number: response.data.data.order_number
-          }));
+          if (orderDetails) {
+            localStorage.setItem('pending_order', JSON.stringify({
+              order_id: orderDetails.order_id,
+              order_number: orderDetails.order_number,
+              payment_url: orderDetails.payment_url
+            }));
+          }
 
           // Clear cart data locally
           localStorage.removeItem("checkout_data");
@@ -291,9 +341,10 @@ const CheckoutForm = () => {
           window.dispatchEvent(new Event('cartUpdated'));
 
           // Redirect to payment gateway
-          window.location.href = response.data.data.payment_url;
+          window.location.href = orderDetails.payment_url;
         } else {
-          throw new Error(response.data.message || "Failed to create payment");
+          const message = response?.data?.message || "Failed to create payment";
+          throw new Error(message);
         }
       }
     } catch (error) {
@@ -842,7 +893,7 @@ const CheckoutForm = () => {
                   </div>
 
                   <div className="w-12 h-12 flex items-center justify-center bg-gradient-to-br from-green-50 to-green-100 rounded-lg border border-green-200 group-hover:scale-105 transition-transform duration-300">
-                    <Image
+                    <img
                       src="/icons/cash.png"
                       alt="Cash on Delivery"
                       width={48}
@@ -882,7 +933,7 @@ const CheckoutForm = () => {
                     </div>
                   </div>
                   <div className="w-12 h-12 flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 rounded-lg border border-blue-200 group-hover:scale-105 transition-transform duration-300">
-                    <Image
+                    <img
                       src="/icons/visa.png"
                       alt="Visa Card"
                       width={48}
@@ -959,7 +1010,7 @@ const CheckoutForm = () => {
                     </div>
                   </div>
                   <div className="w-12 h-12 flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 rounded-lg border border-gray-200 group-hover:scale-105 transition-transform duration-300">
-                    <Image
+                    <img
                       src="/icons/apple_pay.png"
                       alt="Apple Pay"
                       width={48}
@@ -999,7 +1050,7 @@ const CheckoutForm = () => {
                     </div>
                   </div>
                   <div className="w-12 h-12 flex items-center justify-center bg-gradient-to-br from-green-50 to-emerald-100 rounded-lg border border-green-200 group-hover:scale-105 transition-transform duration-300">
-                    <Image
+                    <img
                       src="/icons/knet.png"
                       alt="KNET"
                       width={48}
@@ -1045,6 +1096,19 @@ const CheckoutForm = () => {
           </div>
         </div>
       </div>
+      <SuccessModal
+        isOpen={isSuccessModalOpen}
+        onClose={() => setIsSuccessModalOpen(false)}
+        onHomeClick={() => {
+          setIsSuccessModalOpen(false);
+          router.push("/");
+        }}
+        onProfileClick={() => {
+          setIsSuccessModalOpen(false);
+          router.push("/profile");
+        }}
+        orderId={recentOrder?.order_number || recentOrder?.order_id || undefined}
+      />
     </div>
   );
 };

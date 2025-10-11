@@ -1,5 +1,5 @@
 // context/TranslationContext.js - Updated context with Google Translate
-"  ";
+
 
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { translateText } from "@/lib/translation";

@@ -1,4 +1,4 @@
-"  ";
+
 
 import { useState, useEffect } from "react";
 import { Star, Quote, ChevronLeft, ChevronRight } from "lucide-react";

@@ -1,4 +1,4 @@
-"  ";
+
 import "swiper/css";
 import "swiper/css/navigation";
 
@@ -78,7 +78,7 @@ const BlogPost = () => {
         <div className="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
           {displayedPosts?.map((post, index) => (
             <Link
-              to={`/blog/${post.id}`}
+              to={`/blog/details?blog-details&id=${post.id}`}
               className="block group transition-all duration-300 hover:shadow-lg overflow-hidden bg-white border border-gray-100"
               key={post.id || index}
             >
