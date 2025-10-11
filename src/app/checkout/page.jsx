@@ -9,6 +9,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import axiosInstance from "@/lib/axiosInstance";
+import PaymentModal from "./components/PaymentModal";
 import { useAuth } from "@/context/AuthContext";
 
 import Loader from "@/components/reusable/Loader";
@@ -36,6 +37,8 @@ const CheckoutForm = () => {
     state: "",
     zipCode: ""
   });
+  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+  const [paymentModalMethod, setPaymentModalMethod] = useState(null);
   const [formErrors, setFormErrors] = useState({});
   const [saveDetails, setSaveDetails] = useState(false);
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
@@ -197,22 +200,21 @@ const CheckoutForm = () => {
     }
   };
 
-  const handleOrderNow = async () => {
+  const handleOrderNow = async (methodOverride = paymentMethod, paymentDetails = null) => {
     if (!user?.token) {
       toast.error("Please login to place an order");
-      return;
+      return false;
     }
 
-    // Validate form
     if (!validateForm()) {
       toast.error("Please fill in all required fields correctly");
-      return;
+      return false;
     }
 
+    const selectedMethod = (methodOverride || "cash").toLowerCase();
     setIsProcessing(true);
 
     try {
-      // Prepare order data with all required fields
       const orderData = {
         name: `${formData.fullName} ${formData.lastName}`,
         email: formData.email,
@@ -221,7 +223,7 @@ const CheckoutForm = () => {
         town: formData.townCity,
         state: formData.state,
         zipcode: formData.zipCode,
-        payment_method: paymentMethod === "cash" ? "cod" : paymentMethod,
+        payment_method: selectedMethod === "cash" ? "cod" : selectedMethod,
         subtotal: checkoutData.subtotal,
         total: finalTotal,
         charge: checkoutData.deliveryCharge,
@@ -234,7 +236,17 @@ const CheckoutForm = () => {
         promo_discount: promoDiscount || 0
       };
 
-      // Helper: Save shipping address to localStorage
+      if (paymentDetails) {
+        const { method: submittedMethod, ...details } = paymentDetails;
+        orderData.payment_details = { ...details };
+        if (submittedMethod) {
+          orderData.payment_details.method = submittedMethod;
+        }
+        orderData.card_type = (submittedMethod || selectedMethod).toLowerCase();
+      } else {
+        orderData.card_type = selectedMethod;
+      }
+
       const saveShippingAddress = () => {
         if (user?.email) {
           const key = `shipping_address_${user.email}`;
@@ -242,111 +254,54 @@ const CheckoutForm = () => {
         }
       };
 
-      // If cash on delivery, place order directly
-      if (paymentMethod === "cash") {
-        const response = await axiosInstance.post(
-          "/order-create",
-          orderData,
-          {
-            headers: {
-              Authorization: `Bearer ${user.token}`
-            }
-          }
-        );
-
-        if (isResponseSuccessful(response)) {
-          toast.success("Order placed successfully!");
-
-          // Save shipping address if requested
-          if (saveDetails) saveShippingAddress();
-
-          // Clear cart and checkout data
-          localStorage.removeItem("checkout_data");
-          localStorage.removeItem("cart");
-
-          // Remove server-side cart items immediately so navbar shows updated count
-          try {
-            const cartRes = await axiosInstance.get('/cart-items', { headers: { Authorization: `Bearer ${user.token}` } });
-            if (cartRes?.data?.status && Array.isArray(cartRes.data.data)) {
-              for (const ci of cartRes.data.data) {
-                try {
-                  await axiosInstance.post('/delete-cart', { id: ci.id }, { headers: { Authorization: `Bearer ${user.token}` } });
-                } catch (err) {
-                  // ignore individual delete errors
-                }
+      const clearRemoteCart = async () => {
+        try {
+          const cartRes = await axiosInstance.get("/cart-items", { headers: { Authorization: `Bearer ${user.token}` } });
+          if (cartRes?.data?.status && Array.isArray(cartRes.data.data)) {
+            for (const ci of cartRes.data.data) {
+              try {
+                await axiosInstance.post("/delete-cart", { id: ci.id }, { headers: { Authorization: `Bearer ${user.token}` } });
+              } catch (err) {
+                // ignore individual delete errors
               }
             }
-          } catch (err) {
-            // ignore errors fetching/deleting cart items
           }
-
-          // Dispatch cart update event to update navbar cart count
-          window.dispatchEvent(new Event('cartUpdated'));
-
-          // Show success modal with order details
-          setRecentOrder(extractOrderData(response));
-          setIsSuccessModalOpen(true);
-        } else {
-          const message = response?.data?.message || "Failed to create order";
-          throw new Error(message);
+        } catch (err) {
+          // ignore errors fetching/deleting cart items
         }
-      }
-      // If online payment (visa, mastercard, apple pay, knet), redirect to payment gateway
-      else if (["visa", "mastercard", "apple_pay", "knet"].includes(paymentMethod)) {
-        const response = await axiosInstance.post(
-          "/order-create",
-          orderData,
-          {
-            headers: {
-              Authorization: `Bearer ${user.token}`
-            }
+      };
+
+      const finalizeOrder = async (response, successMessage) => {
+        toast.success(successMessage);
+        if (saveDetails) saveShippingAddress();
+        localStorage.removeItem("checkout_data");
+        localStorage.removeItem("cart");
+        await clearRemoteCart();
+        window.dispatchEvent(new Event("cartUpdated"));
+        setRecentOrder(extractOrderData(response));
+        setIsSuccessModalOpen(true);
+      };
+
+      const response = await axiosInstance.post(
+        "/order-create",
+        orderData,
+        {
+          headers: {
+            Authorization: `Bearer ${user.token}`
           }
-        );
-
-        const orderDetails = extractOrderData(response);
-
-        if (isResponseSuccessful(response) && orderDetails?.payment_url) {
-          // Save shipping address if requested
-          if (saveDetails) saveShippingAddress();
-
-          // Store order info for later reference
-          if (orderDetails) {
-            localStorage.setItem('pending_order', JSON.stringify({
-              order_id: orderDetails.order_id,
-              order_number: orderDetails.order_number,
-              payment_url: orderDetails.payment_url
-            }));
-          }
-
-          // Clear cart data locally
-          localStorage.removeItem("checkout_data");
-          localStorage.removeItem("cart");
-
-          // Remove server-side cart items immediately so navbar shows updated count
-          try {
-            const cartRes = await axiosInstance.get('/cart-items', { headers: { Authorization: `Bearer ${user.token}` } });
-            if (cartRes?.data?.status && Array.isArray(cartRes.data.data)) {
-              for (const ci of cartRes.data.data) {
-                try {
-                  await axiosInstance.post('/delete-cart', { id: ci.id }, { headers: { Authorization: `Bearer ${user.token}` } });
-                } catch (err) {
-                  // ignore individual delete errors
-                }
-              }
-            }
-          } catch (err) {
-            // ignore errors fetching/deleting cart items
-          }
-
-          window.dispatchEvent(new Event('cartUpdated'));
-
-          // Redirect to payment gateway
-          window.location.href = orderDetails.payment_url;
-        } else {
-          const message = response?.data?.message || "Failed to create payment";
-          throw new Error(message);
         }
+      );
+
+      if (isResponseSuccessful(response)) {
+        const successMessage = selectedMethod === "cash"
+          ? "Order placed successfully!"
+          : "Payment processed successfully!";
+        await finalizeOrder(response, successMessage);
+        return true;
       }
+
+      const message = response?.data?.message || "Failed to create order";
+      throw new Error(message);
     } catch (error) {
       console.error("Order creation error:", error);
 
@@ -419,6 +374,40 @@ const CheckoutForm = () => {
     } finally {
       setIsProcessing(false);
     }
+
+    return false;
+  };
+
+  const handlePaymentModalSubmit = async (paymentPayload) => {
+    const modalMethod = paymentPayload?.method || paymentModalMethod || paymentMethod;
+    const normalized = typeof modalMethod === "string" ? modalMethod.toLowerCase() : paymentMethod;
+    const isSuccessful = await handleOrderNow(normalized, paymentPayload);
+
+    if (isSuccessful) {
+      setIsPaymentModalOpen(false);
+      setPaymentModalMethod(null);
+    }
+
+    return isSuccessful;
+  };
+
+  const handlePayButtonClick = () => {
+    if (isProcessing) return;
+
+    const method = typeof paymentMethod === "string" ? paymentMethod.toLowerCase() : "cash";
+
+    if (method === "cash") {
+      handleOrderNow("cash");
+      return;
+    }
+
+    if (["visa", "mastercard", "knet", "apple_pay"].includes(method)) {
+      setPaymentModalMethod(method);
+      setIsPaymentModalOpen(true);
+      return;
+    }
+
+    handleOrderNow(method);
   };
 
   const handleApplyPromo = async () => {
@@ -874,7 +863,7 @@ const CheckoutForm = () => {
                 {/* Cash on Delivery */}
                 <div
                   onClick={() => setPaymentMethod("cash")}
-                  className={`flex items-center gap-4 p-3.5 rounded-xl cursor-pointer transition-all duration-300 group ${paymentMethod === "cash"
+                  className={`flex items-center gap-4 p-2 px-4 rounded-xl cursor-pointer transition-all duration-300 group ${paymentMethod === "cash"
                     ? "border-1 border-primary bg-blue-50 shadow-md shadow-primary/10"
                     : "border-1 border-gray-200 bg-white hover:border-primary/20 hover:shadow-md hover:shadow-primary/30"
                     }`}
@@ -914,8 +903,10 @@ const CheckoutForm = () => {
 
                 {/* Visa */}
                 <div
-                  onClick={() => setPaymentMethod("visa")}
-                  className={`flex items-center gap-4 p-3.5 rounded-xl cursor-pointer transition-all duration-300 group ${paymentMethod === "visa"
+                  onClick={() => {
+                    setPaymentMethod("visa");
+                  }}
+                  className={`flex items-center gap-4 p-2 px-4 rounded-xl cursor-pointer transition-all duration-300 group ${paymentMethod === "visa"
                     ? "border-1 border-primary bg-blue-50 shadow-md shadow-primary/10"
                     : "border-1 border-gray-200 bg-white hover:border-primary/20 hover:shadow-md hover:shadow-primary/30"
                     }`}
@@ -955,7 +946,7 @@ const CheckoutForm = () => {
                 {/* MasterCard */}
                 <div
                   onClick={() => setPaymentMethod("mastercard")}
-                  className={`flex items-center gap-4 p-3.5 rounded-xl cursor-pointer transition-all duration-300 group ${paymentMethod === "mastercard"
+                  className={`flex items-center gap-4 p-2 px-4 rounded-xl cursor-pointer transition-all duration-300 group ${paymentMethod === "mastercard"
                     ? "border-1 border-primary bg-blue-50 shadow-md shadow-primary/10"
                     : "border-1 border-gray-200 bg-white hover:border-primary/20 hover:shadow-md hover:shadow-primary/30"
                     }`}
@@ -972,11 +963,14 @@ const CheckoutForm = () => {
                       )}
                     </div>
                   </div>
-                  <div className="w-12 h-12 flex items-center justify-center bg-gradient-to-br from-red-50 to-orange-100 rounded-lg border border-red-200 group-hover:scale-105 transition-transform duration-300">
-                    <div className="flex items-center relative">
-                      <div className="w-5 h-5 bg-red-500 rounded-full shadow-sm"></div>
-                      <div className="w-5 h-5 bg-yellow-500 rounded-full shadow-sm -ml-2.5"></div>
-                    </div>
+                  <div className="w-12 h-12 flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 rounded-lg border border-gray-200 group-hover:scale-105 transition-transform duration-300">
+                    <img
+                      src="/icons/money.png"
+                      alt="Apple Pay"
+                      width={48}
+                      height={48}
+                      className="w-8 h-8 object-contain drop-shadow-sm"
+                    />
                   </div>
                   <div className="flex-1">
                     <div className="font-semibold text-gray-900 text-lg group-hover:text-primary transition-colors duration-300">
@@ -992,7 +986,7 @@ const CheckoutForm = () => {
                 {/* Apple Pay */}
                 <div
                   onClick={() => setPaymentMethod("apple_pay")}
-                  className={`flex items-center gap-4 p-3.5 rounded-xl cursor-pointer transition-all duration-300 group ${paymentMethod === "apple_pay"
+                  className={`flex items-center gap-4 p-2 px-4 rounded-xl cursor-pointer transition-all duration-300 group ${paymentMethod === "apple_pay"
                     ? "border-1 border-primary bg-blue-50 shadow-md shadow-primary/10"
                     : "border-1 border-gray-200 bg-white hover:border-primary/20 hover:shadow-md hover:shadow-primary/30"
                     }`}
@@ -1032,7 +1026,7 @@ const CheckoutForm = () => {
                 {/* KNET */}
                 <div
                   onClick={() => setPaymentMethod("knet")}
-                  className={`flex items-center gap-4 p-3.5 rounded-xl cursor-pointer transition-all duration-300 group ${paymentMethod === "knet"
+                  className={`flex items-center gap-4 p-2 px-4 rounded-xl cursor-pointer transition-all duration-300 group ${paymentMethod === "knet"
                     ? "border-1 border-primary bg-blue-50 shadow-md shadow-primary/10"
                     : "border-1 border-gray-200 bg-white hover:border-primary/20 hover:shadow-md hover:shadow-primary/30"
                     }`}
@@ -1072,11 +1066,11 @@ const CheckoutForm = () => {
 
               <Button
                 className="w-full bg-black hover:bg-gray-800 text-white py-[25px] text-lg font-medium mt-6 rounded-none"
-                onClick={handleOrderNow}
+                onClick={handlePayButtonClick}
                 disabled={isProcessing}
               >
                 {isProcessing
-                  ? (paymentMethod === "cash" ? "Processing..." : "Redirecting to payment...")
+                  ? (paymentMethod === "cash" ? "Processing..." : "Processing payment...")
                   : paymentMethod === "cash"
                     ? "Place Order"
                     : paymentMethod === "apple_pay"
@@ -1108,6 +1102,16 @@ const CheckoutForm = () => {
           router.push("/profile");
         }}
         orderId={recentOrder?.order_number || recentOrder?.order_id || undefined}
+      />
+      <PaymentModal
+        isOpen={isPaymentModalOpen}
+        cardType={paymentModalMethod || paymentMethod}
+        amount={finalTotal.toFixed(2)}
+        onClose={() => {
+          setIsPaymentModalOpen(false);
+          setPaymentModalMethod(null);
+        }}
+        onPaymentSubmit={handlePaymentModalSubmit}
       />
     </div>
   );
