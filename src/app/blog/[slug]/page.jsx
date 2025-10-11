@@ -1,5 +1,5 @@
 import SectionBanner from "@/components/reusable/SectionBanner";
-import blog1 from "../../../../public/blog1.png";
+import blog1 from "/blog1.png";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

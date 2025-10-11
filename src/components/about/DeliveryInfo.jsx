@@ -1,6 +1,6 @@
-import fsdelivery from "../../../public/fsdelivery.svg"
-import shield from "../../../public/shield.svg"
-import returnp from "../../../public/returnp.svg"
+import fsdelivery from "/fsdelivery.svg"
+import shield from "/shield.svg"
+import returnp from "/returnp.svg"
 
 
 const DeliveryInfo = () => {

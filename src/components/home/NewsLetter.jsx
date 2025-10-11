@@ -6,8 +6,8 @@ import "swiper/css";
 import "swiper/css/navigation";
 
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
-import model from "../../../public/nlproductm.png";
-import cart from "../../../public/cart.svg";
+import model from "/nlproductm.png";
+import cart from "/cart.svg";
 import { useRef, useState } from "react";
 import { toast } from "sonner"
 import useFetch from "@/hooks/use-fetch";
