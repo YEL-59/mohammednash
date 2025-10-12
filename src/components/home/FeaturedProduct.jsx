@@ -4,12 +4,13 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Heart, MoveRight, ShoppingCart } from "lucide-react";
 import Title from "../reusable/Title";
 import useFetch from "@/hooks/use-fetch";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import axios from "axios";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useLoginModal } from "@/context/LoginModalContext";
+import SwiperCarousel from "../reusable/SwiperCarousel";
 
 const CARDS_TO_SHOW = 4;
 
@@ -24,29 +25,38 @@ export default function FeatureProduct() {
   // Looping carousel logic
   const total = featuredProducts.length;
   const visibleCards = [];
-  for (let i = 0; i < CARDS_TO_SHOW; i++) {
-    const idx = (start + i) % total;
-    visibleCards.push(featuredProducts[idx]);
+  if (total > 0) {
+    const cardsToRender = Math.min(CARDS_TO_SHOW, total);
+    for (let i = 0; i < cardsToRender; i++) {
+      const idx = (start + i) % total;
+      const product = featuredProducts[idx];
+      if (product) {
+        visibleCards.push(product);
+      }
+    }
   }
 
   // Arrow controls with direction tracking
   const handlePrev = () => {
+    if (total === 0) return;
     setDirection(1); // left direction
     setStart((prev) => (prev - 1 + total) % total);
   };
 
   const handleNext = () => {
+    if (total === 0) return;
     setDirection(0); // right direction
     setStart((prev) => (prev + 1) % total);
   };
 
   useEffect(() => {
+    if (total <= 1) return;
     const timer = setInterval(() => {
       setDirection(0); // auto scroll always goes right
       setStart((prev) => (prev + 1) % total);
     }, 2500);
     return () => clearInterval(timer);
-  }, [total, start]);
+  }, [total]);
 
   // Fetch wishlist when user changes
   useEffect(() => {
@@ -84,6 +94,16 @@ export default function FeatureProduct() {
     }
   }, [user]);
 
+  const handleWishlistChange = useCallback((productId, isInWishlist) => {
+    setWishlistIds((prev) => {
+      if (isInWishlist) {
+        if (prev.includes(productId)) return prev;
+        return [...prev, productId];
+      }
+      return prev.filter((id) => id !== productId);
+    });
+  }, []);
+
   // Animation variants for smooth card transitions
   const cardVariants = {
     enter: (direction) => ({
@@ -105,7 +125,7 @@ export default function FeatureProduct() {
 
   return (
     <>
-      <div className="container mx-auto px-4 overflow-x-hidden">
+      <div className="container mx-auto px-4 !p-0 overflow-x-hidden">
         {/* Title section centered */}
         <div className="hidden lg:flex flex-col items-center justify-center pt-10 mb-2 text-center w-full">
           <Title title="Featured" subtitle={"Product"} />
@@ -140,28 +160,8 @@ export default function FeatureProduct() {
                     >
                       <ProductCard
                         product={product}
-                        isWishlist={(() => {
-                          const isInWishlist = wishlistIds.includes(product.id);
-                          console.log(`FeaturedProduct - Product ${product.id} (${product.product_name}) isWishlist:`, isInWishlist, "wishlistIds:", wishlistIds);
-                          return isInWishlist;
-                        })()}
-                        onWishlistChange={(productId, isInWishlist) => {
-                          console.log("FeaturedProduct - onWishlistChange called with:", productId, isInWishlist);
-                          console.log("FeaturedProduct - Current wishlistIds:", wishlistIds);
-                          if (isInWishlist) {
-                            setWishlistIds((prev) => {
-                              const updated = [...prev, productId];
-                              console.log("FeaturedProduct - Adding to wishlist, new IDs:", updated);
-                              return updated;
-                            });
-                          } else {
-                            setWishlistIds((prev) => {
-                              const updated = prev.filter(id => id !== productId);
-                              console.log("FeaturedProduct - Removing from wishlist, new IDs:", updated);
-                              return updated;
-                            });
-                          }
-                        }}
+                        isWishlist={wishlistIds.includes(product.id)}
+                        onWishlistChange={handleWishlistChange}
                       />
                     </motion.div>
                   )
@@ -178,7 +178,31 @@ export default function FeatureProduct() {
 
         {/* Mobile Swiper (unchanged) */}
         <div className="lg:hidden">
-          {/* You can keep your SwiperCarousel here as before */}
+          <div className="flex flex-col items-center justify-center pt-10 mb-4 text-center w-full">
+            <Title title="Featured" subtitle="Product" />
+            <p className="text-sm text-muted-foreground max-w-xl mt-2">
+              "Unveil your skin's natural glow with our featured skincare products. Elevate your beauty routine with our curated selection of top-rated essentials."
+            </p>
+          </div>
+
+          <SwiperCarousel
+            title="Featured"
+            subtitle="Product"
+            items={featuredProducts}
+            slidesPerView={1}
+            viewAllLink="/products"
+            showHeader={false}
+            renderSlide={(product) =>
+              product ? (
+                <ProductCard
+                  product={product}
+                  isMobile
+                  isWishlist={wishlistIds.includes(product.id)}
+                  onWishlistChange={handleWishlistChange}
+                />
+              ) : null
+            }
+          />
         </div>
 
         <hr className="border-[#f1efef] mb-10" />

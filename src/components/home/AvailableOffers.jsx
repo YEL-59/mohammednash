@@ -6,7 +6,7 @@ import useFetch from "@/hooks/use-fetch";
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import SwiperCarousel from "../reusable/SwiperCarousel";
-import { MoveRight } from "lucide-react";
+import { MoveRight, ChevronLeft, ChevronRight } from "lucide-react";
 
 const CARDS_TO_SHOW = 3;
 
@@ -69,7 +69,7 @@ const AvailableOffers = () => {
   };
 
   return (
-    <div className="container mx-auto px-4 overflow-x-hidden ">
+    <div className="container md:mx-auto !p-0 overflow-x-hidden ">
       {/* Centered Title and Text */}
       <div className="hidden lg:flex flex-col items-center justify-center mb-8 text-center">
         <Title title="Most Availed" subtitle={" Offers"} />
@@ -162,6 +162,24 @@ const AvailableOffers = () => {
                 )
             )}
           </AnimatePresence>
+        </div>
+        <div className="absolute bottom-6 right-6 flex gap-3 z-10">
+          <button
+            type="button"
+            onClick={handlePrev}
+            className="w-10 h-10 md:w-12 md:h-12 rounded-full text-[#cfa54b] bg-white shadow-lg hover:bg-[#f7f7f7] transition-colors duration-200 flex items-center justify-center"
+            aria-label="Previous offers"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
+            onClick={handleNext}
+            className="w-10 h-10 md:w-12 md:h-12 rounded-full text-[#cfa54b] bg-white shadow-lg hover:bg-[#f7f7f7] transition-colors duration-200 flex items-center justify-center"
+            aria-label="Next offers"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
         </div>
         {/* View All button bottom center for desktop */}
         <div className="flex justify-center mt-2 mb-4">

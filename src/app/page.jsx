@@ -14,7 +14,7 @@ export default function Home() {
         <Hero />
       </Suspense>
       {/* <FeaturedProduct/> */}
-      <FeaturedProduct />
+        <FeaturedProduct />
       <AvailableOffers />
       <OurReviews />
       <Support />

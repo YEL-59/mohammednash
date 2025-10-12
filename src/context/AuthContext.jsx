@@ -1,7 +1,4 @@
-// context/AuthContext.jsx
-
-
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState, useCallback } from "react";
 import axiosInstance from "@/lib/axiosInstance";
 
 const AuthContext = createContext();
@@ -33,6 +30,20 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [pendingUser, setPendingUser] = useState(null); // Store email temporarily for OTP
   const [isLoading, setIsLoading] = useState(true);
+
+  const performLogoutCleanup = useCallback(() => {
+    localStorage.removeItem("auth_user");
+    deleteCookie('auth_token');
+    setUser(null);
+    setPendingUser(null);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('cartUpdated'));
+    }
+  }, []);
+
+  const forceLogout = useCallback(() => {
+    performLogoutCleanup();
+  }, [performLogoutCleanup]);
 
   // Load user from localStorage and cookie on mount
   useEffect(() => {
@@ -212,13 +223,52 @@ export const AuthProvider = ({ children }) => {
     }
 
     // Clear auth data but keep user-specific cart in localStorage
-    localStorage.removeItem("auth_user");
-    deleteCookie('auth_token');
-    setUser(null);
-
-    // Dispatch cart update event to update navbar cart count (will show 0 since user logged out)
-    window.dispatchEvent(new Event('cartUpdated'));
+    performLogoutCleanup();
   };
+
+  // Automatically log out when API returns unauthorized or when token disappears
+  useEffect(() => {
+    const responseInterceptor = axiosInstance.interceptors.response.use(
+      (response) => response,
+      (error) => {
+        const status = error?.response?.status;
+        if (status === 401 || status === 419 || status === 440) {
+          forceLogout();
+        }
+        return Promise.reject(error);
+      }
+    );
+
+    return () => {
+      axiosInstance.interceptors.response.eject(responseInterceptor);
+    };
+  }, [forceLogout]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !user) return;
+
+    const checkTokenPresence = () => {
+      const token = getCookie('auth_token');
+      if (!token) {
+        forceLogout();
+      }
+    };
+
+    const handleStorage = (event) => {
+      if (event.key === 'auth_user' && !event.newValue) {
+        forceLogout();
+      }
+    };
+
+    checkTokenPresence();
+    const intervalId = window.setInterval(checkTokenPresence, 60_000);
+    window.addEventListener('storage', handleStorage);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, [user, forceLogout]);
 
   return (
     <AuthContext.Provider

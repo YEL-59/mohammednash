@@ -1,7 +1,7 @@
 
 
 import { useEffect, useState, useCallback, useMemo } from "react";
-import { useParams } from "next/navigation";
+import { useLocation } from "react-router-dom";
 import { Star, X, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -306,7 +306,10 @@ const ProductDescription = ({
   description,
   additional_description,
 }) => {
-  const { id } = useParams();
+  // Get id from query string (?id=3)
+  const location = useLocation();
+  const searchParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
+  const id = searchParams.get("id");
   const { user } = useAuth();
   const [showAllReviews, setShowAllReviews] = useState(false);
 

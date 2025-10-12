@@ -132,7 +132,7 @@ const OffersPage = () => {
     <>
       <SectionBanner title="Offers" />
       <div className="md:mt-[120px] mt-[60px] mb-20">
-        <div className="container mx-auto px-4 overflow-x-hidden">
+        <div className="container mx-auto px-4 !p-0 overflow-x-hidden">
           {/* Desktop View - Animated Carousel */}
           <div className="hidden lg:block">
             {/* Title and Arrows */}
@@ -141,7 +141,7 @@ const OffersPage = () => {
                 <Title title="Most Availed" subtitle={"Offers"} />
               </div>
               <div className="flex gap-2">
-                <Button
+                <button
                   onClick={handlePrev}
                   variant="outline"
                   size="icon"
@@ -149,7 +149,7 @@ const OffersPage = () => {
                   aria-label="Previous offer"
                 >
                   <ChevronLeft className="w-4 h-4 md:w-5 md:h-5 text-[#cfa54b]" />
-                </Button>
+                </button>
                 <Button
                   onClick={handleNext}
                   variant="outline"

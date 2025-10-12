@@ -3,20 +3,27 @@ import { motion, AnimatePresence } from "framer-motion";
 import useFetch from "@/hooks/use-fetch";
 import Title from "../reusable/Title";
 import { Link } from "react-router-dom";
-import { useEffect, useState } from "react";
-import { MoveRight } from "lucide-react";
-
-
-const CARDS_TO_SHOW = 3;
-
+import { useEffect, useState, useMemo } from "react";
+import { MoveRight, ChevronLeft, ChevronRight } from "lucide-react";
 const BlogPost = () => {
   const { data: blogPosts, loading, error } = useFetch("/get-all-blogs");
   const [start, setStart] = useState(0);
   const [direction, setDirection] = useState(0);
+  const [windowWidth, setWindowWidth] = useState(() => (typeof window !== "undefined" ? window.innerWidth : 1024));
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const handleResize = () => setWindowWidth(window.innerWidth);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  const cardsToShow = useMemo(() => (windowWidth < 768 ? 1 : 3), [windowWidth]);
 
   const total = blogPosts?.data?.length || 0;
   const visiblePosts = [];
-  for (let i = 0; i < CARDS_TO_SHOW; i++) {
+  for (let i = 0; i < Math.min(cardsToShow, total); i++) {
     const idx = (start + i) % total;
     if (blogPosts?.data?.[idx]) {
       visiblePosts.push(blogPosts.data[idx]);
@@ -45,6 +52,19 @@ const BlogPost = () => {
     return () => clearInterval(timer);
   }, [total]);
 
+  useEffect(() => {
+    if (cardsToShow === 0 || total === 0) return;
+    if (start >= total) {
+      setStart(0);
+      return;
+    }
+
+    const maxStart = total > cardsToShow ? total : cardsToShow;
+    if (visiblePosts.length < cardsToShow && total >= cardsToShow) {
+      setStart((prev) => prev % total);
+    }
+  }, [cardsToShow, total, start, visiblePosts.length]);
+
   // Animation variants for smooth card transitions
   const cardVariants = {
     enter: (direction) => ({
@@ -72,31 +92,12 @@ const BlogPost = () => {
         <p className="text-sm md:text-base text-gray-500 max-w-2xl mt-2">
           Stay informed with our latest blog posts on skincare tips and trends. Discover expert advice and beauty secrets to enhance your routine.
         </p>
-        {/* <div className="flex gap-2 mt-2">
-          <Button
-            onClick={handlePrev}
-            variant="outline"
-            size="icon"
-            className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/90 backdrop-blur-sm border border-white/20 shadow-lg hover:bg-white hover:shadow-xl transition-all duration-300 hover:scale-105"
-            aria-label="Previous review"
-          >
-            <ArrowLeft className="w-4 h-4 md:w-5 md:h-5 text-[#cfa54b]" />
-          </Button>
-          <Button
-            onClick={handleNext}
-            variant="outline"
-            size="icon"
-            className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/90 backdrop-blur-sm border border-white/20 shadow-lg hover:bg-white hover:shadow-xl transition-all duration-300 hover:scale-105"
-            aria-label="Next review"
-          >
-            <ArrowRight className="w-4 h-4 md:w-5 md:h-5 text-[#cfa54b]" />
-          </Button>
-        </div> */}
+
       </div>
 
-      {/* Desktop Cards with Directional Animation - 3 columns */}
+      {/* Responsive Cards with Directional Animation */}
       <div className="relative overflow-hidden mt-16 pb-10">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pt-2 mb-8">
           <AnimatePresence mode="popLayout" initial={false} custom={direction}>
             {visiblePosts.map(
               (post, index) =>
@@ -140,6 +141,24 @@ const BlogPost = () => {
                 )
             )}
           </AnimatePresence>
+        </div>
+        <div className="absolute bottom-4 right-4 flex gap-3">
+          <button
+            type="button"
+            onClick={handlePrev}
+            className="w-10 h-10 md:w-12 md:h-12 rounded-full text-[#cfa54b] bg-white shadow-lg hover:bg-[#f5f5f5] transition-colors duration-200 flex items-center justify-center"
+            aria-label="Previous posts"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          <button
+            type="button"
+            onClick={handleNext}
+            className="w-10 h-10 md:w-12 md:h-12 rounded-full text-[#cfa54b] bg-white shadow-lg hover:bg-[#f5f5f5] transition-colors duration-200 flex items-center justify-center"
+            aria-label="Next posts"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
         </div>
       </div>
       {blogPosts?.data?.length > 2 && (
