@@ -1,6 +1,6 @@
 import React from 'react';
 
-const Loader = ({ message = "Loading...", size = "md" }) => {
+const Loader = ({ message = "", size = "md" }) => {
   // You can adjust these to match your design system/tailwind config
   const dotSizes = {
     sm: "w-2 h-2",
@@ -14,7 +14,7 @@ const Loader = ({ message = "Loading...", size = "md" }) => {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center py-12">
+    <div className="flex flex-col items-center justify-center py-12 min-h-screen">
       <div className="mb-6">
         <img src="/logo1.png" alt="Loading..." className="w-48 md:w-64 mx-auto" />
       </div>

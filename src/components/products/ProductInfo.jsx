@@ -119,11 +119,45 @@ const ProductInfo = ({ product }) => {
   const data = product?.data || {};
   const inventory = data?.inventory || {};
 
+  const quantityStorageKey = useMemo(() => {
+    if (!data?.id) return null;
+    const userKey = user?.id ? `user_${user.id}` : "guest";
+    return `product_qty_${userKey}_${data.id}`;
+  }, [data?.id, user?.id]);
+
   useEffect(() => {
     if (typeof data.is_wishlisted !== "undefined") {
       setIsWishlisted(Boolean(data.is_wishlisted));
     }
   }, [data.is_wishlisted]);
+
+  useEffect(() => {
+    if (!quantityStorageKey || typeof window === "undefined") return;
+    try {
+      const storedQty = localStorage.getItem(quantityStorageKey);
+      if (storedQty) {
+        const parsed = parseInt(storedQty, 10);
+        if (!Number.isNaN(parsed) && parsed > 0) {
+          const maxQty = inventory?.quantity > 0 ? inventory.quantity : parsed;
+          setQuantity(Math.min(parsed, maxQty));
+          return;
+        }
+      }
+      localStorage.setItem(quantityStorageKey, "1");
+      setQuantity(1);
+    } catch (error) {
+      console.warn("ProductInfo - Failed to restore quantity from storage", error);
+    }
+  }, [quantityStorageKey, inventory?.quantity]);
+
+  useEffect(() => {
+    if (!quantityStorageKey || typeof window === "undefined") return;
+    try {
+      localStorage.setItem(quantityStorageKey, String(quantity));
+    } catch (error) {
+      console.warn("ProductInfo - Failed to persist quantity", error);
+    }
+  }, [quantity, quantityStorageKey]);
 
   // Memoized calculations
   const priceInfo = useMemo(() => {
@@ -155,8 +189,15 @@ const ProductInfo = ({ product }) => {
   }, [inventory]);
 
   const handleQuantityChange = useCallback((change) => {
-    setQuantity(prev => Math.max(1, prev + change));
-  }, []);
+    setQuantity(prev => {
+      const next = Math.max(1, prev + change);
+      if (inventory?.quantity && next > inventory.quantity) {
+        toast.warning(`Only ${inventory.quantity} item(s) available`);
+        return inventory.quantity;
+      }
+      return next;
+    });
+  }, [inventory?.quantity]);
 
   const handleAddToCart = useCallback(async () => {
     if (stockInfo.isOutOfStock) {

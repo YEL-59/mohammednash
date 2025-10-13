@@ -90,7 +90,7 @@ const ProductDetailsPage = () => {
   if (loading) {
     return (
       <div className="container py-20 text-center">
-        <Loader message="Loading product details..." size="lg" />
+        <Loader/>
       </div>
     );
   }

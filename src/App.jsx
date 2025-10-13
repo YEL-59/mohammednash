@@ -21,6 +21,7 @@ import ChangePasswordPage from "@/app/profile/change-password/page";
 import VideosPage from "@/app/videos/page";
 import WishlistPage from "@/app/wishlist/page";
 import { Toaster } from "sonner";
+import OfferDetails from "./app/offerdetails/OfferDetails";
 
 const NotFound = () => (
   <div className="min-h-[60vh] flex items-center justify-center text-center px-4">
@@ -50,6 +51,7 @@ function App() {
                 <Route path="/contact" element={<ContactPage />} />
                 <Route path="/dynamic-page/:id" element={<DynamicPage />} />
                 <Route path="/offers" element={<OffersPage />} />
+                <Route path="/offers/:id" element={<OfferDetails />} />
                 <Route path="/products" element={<ProductsPage />} />
                 <Route path="/products/:id" element={<ProductDetailsPage />} />
                 <Route path="/profile" element={<ProfilePage />} />

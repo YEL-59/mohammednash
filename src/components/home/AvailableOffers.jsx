@@ -12,27 +12,31 @@ const CARDS_TO_SHOW = 3;
 
 const AvailableOffers = () => {
   const { data: offers, loading, error } = useFetch("/get-all-offers");
-  console.log("Offers Data:", offers);
+  console.log("Offers", offers);
   const [start, setStart] = useState(0);
   const [direction, setDirection] = useState(0);
 
   // Looping carousel logic for 3 cards
   const total = offers?.data?.length || 0;
   const visibleOffers = [];
-  for (let i = 0; i < CARDS_TO_SHOW; i++) {
-    const idx = (start + i) % total;
-    if (offers?.data?.[idx]) {
-      visibleOffers.push(offers.data[idx]);
+  if (total > 0) {
+    for (let i = 0; i < CARDS_TO_SHOW; i++) {
+      const idx = (start + i) % total;
+      if (offers?.data?.[idx]) {
+        visibleOffers.push(offers.data[idx]);
+      }
     }
   }
 
   // Arrow controls with direction tracking
   const handlePrev = () => {
+    if (total <= 1) return;
     setDirection(1); // left direction
     setStart((prev) => (prev - 1 + total) % total);
   };
 
   const handleNext = () => {
+    if (total <= 1) return;
     setDirection(0); // right direction
     setStart((prev) => (prev + 1) % total);
   };
@@ -40,7 +44,7 @@ const AvailableOffers = () => {
   // Auto scroll every 5 seconds with direction
   // Always auto-advance when there are offers (even if <= CARDS_TO_SHOW)
   useEffect(() => {
-    if (total === 0) return;
+    if (total <= 1) return;
     const timer = setInterval(() => {
       setDirection(0); // auto scroll always goes right
       setStart((prev) => (prev + 1) % total);
@@ -101,63 +105,69 @@ const AvailableOffers = () => {
                     }}
                     layout
                   >
-                    <motion.div
-                      className="relative group overflow-hidden bg-white shadow-sm hover:shadow-xl transition-all duration-500 border border-gray-100"
-                      whileHover={{ y: -5, transition: { duration: 0.3 } }}
+                    <Link
+                      to={`/offers/${offer.id}`}
+                      state={{ offer }}
+                      className="block h-full"
                     >
-                      {/* Offer ribbon banner */}
-                      <div className="absolute top-4 left-4 z-10">
-                        <div className="relative">
-                          {/* Main ribbon shape */}
-                          <div
-                            className="relative px-6 py-2 text-white text-sm font-bold shadow-lg transform transition-transform duration-300 group-hover:scale-110"
-                            style={{
-                              backgroundColor: '#CFA54B',
-                              clipPath: 'polygon(0% 0%, calc(100% - 15px) 0%, 100% 50%, calc(100% - 15px) 100%, 0% 100%, 15px 50%)'
-                            }}
-                          >
-                            <span className="relative z-10 drop-shadow-sm">{offer.offer_name || 'Special Offer'}</span>
+                      <motion.div
+                        className="relative group overflow-hidden bg-white shadow-sm hover:shadow-xl transition-all duration-500 border border-gray-100"
+                        whileHover={{ y: -5, transition: { duration: 0.3 } }}
+                      >
+                        {/* Offer ribbon banner */}
+                        <div className="absolute top-4 left-4 z-10">
+                          <div className="relative">
+                            {/* Main ribbon shape */}
+                            <div
+                              className="relative px-6 py-2 text-white text-sm font-bold shadow-lg transform transition-transform duration-300 group-hover:scale-110"
+                              style={{
+                                backgroundColor: '#CFA54B',
+                                clipPath: 'polygon(0% 0%, calc(100% - 15px) 0%, 100% 50%, calc(100% - 15px) 100%, 0% 100%, 15px 50%)'
+                              }}
+                            >
+                              <span className="relative z-10 drop-shadow-sm">{offer.offer_name || 'Special Offer'}</span>
 
-                            {/* Decorative dots */}
-                            <div className="absolute left-2 top-1/2 transform -translate-y-1/2 w-1 h-1 bg-white opacity-60 rounded-full"></div>
-                            <div className="absolute right-2 top-1/2 transform -translate-y-1/2 w-1 h-1 bg-white opacity-60 rounded-full"></div>
+                              {/* Decorative dots */}
+                              <div className="absolute left-2 top-1/2 transform -translate-y-1/2 w-1 h-1 bg-white opacity-60 rounded-full"></div>
+                              <div className="absolute right-2 top-1/2 transform -translate-y-1/2 w-1 h-1 bg-white opacity-60 rounded-full"></div>
+                            </div>
+
+                            {/* Ribbon fold effect */}
+                            <div
+                              className="absolute -bottom-2 left-0 w-4 h-4 transform rotate-45"
+                              style={{
+                                backgroundColor: '#E4C47F',
+                                clipPath: 'polygon(0% 0%, 100% 0%, 0% 100%)'
+                              }}
+                            ></div>
+
+                            {/* Shine effect */}
+                            <div
+                              className="absolute top-0 left-0 w-full h-full opacity-20 transform transition-transform duration-300 group-hover:translate-x-full"
+                              style={{
+                                background: 'linear-gradient(45deg, transparent 30%, rgba(255,255,255,0.8) 50%, transparent 70%)',
+                                clipPath: 'polygon(0% 0%, calc(100% - 15px) 0%, 100% 50%, calc(100% - 15px) 100%, 0% 100%, 15px 50%)'
+                              }}
+                            ></div>
                           </div>
-
-                          {/* Ribbon fold effect */}
-                          <div
-                            className="absolute -bottom-2 left-0 w-4 h-4 transform rotate-45"
-                            style={{
-                              backgroundColor: '#E4C47F',
-                              clipPath: 'polygon(0% 0%, 100% 0%, 0% 100%)'
-                            }}
-                          ></div>
-
-                          {/* Shine effect */}
-                          <div
-                            className="absolute top-0 left-0 w-full h-full opacity-20 transform transition-transform duration-300 group-hover:translate-x-full"
-                            style={{
-                              background: 'linear-gradient(45deg, transparent 30%, rgba(255,255,255,0.8) 50%, transparent 70%)',
-                              clipPath: 'polygon(0% 0%, calc(100% - 15px) 0%, 100% 50%, calc(100% - 15px) 100%, 0% 100%, 15px 50%)'
-                            }}
-                          ></div>
                         </div>
-                      </div>
 
-                      <div className="w-full aspect-square bg-gray-100 overflow-hidden">
-                        <motion.div
-                          className="mx-auto h-full w-full relative flex items-center justify-center overflow-hidden"
-                          whileHover={{ scale: 1.05 }}
-                          transition={{ duration: 0.3 }}
-                        >
-                          <img
-                            src={offer.image}
-                            alt={`Offer ${offer.offer_name}`}
-                            className="h-full w-full object-cover"
-                            loading="lazy"
-                          />
-                        </motion.div>
-                      </div>
-                    </motion.div>
+                        <div className="w-full aspect-square bg-gray-100 overflow-hidden">
+                          <motion.div
+                            className="mx-auto h-full w-full relative flex items-center justify-center overflow-hidden"
+                            whileHover={{ scale: 1.05 }}
+                            transition={{ duration: 0.3 }}
+                          >
+                            <img
+                              src={offer.image}
+                              alt={`Offer ${offer.offer_name}`}
+                              className="h-full w-full object-cover"
+                              loading="lazy"
+                            />
+                          </motion.div>
+                        </div>
+                      </motion.div>
+                    </Link>
                   </motion.div>
                 )
             )}
@@ -167,6 +177,7 @@ const AvailableOffers = () => {
           <button
             type="button"
             onClick={handlePrev}
+            disabled={total <= 1}
             className="w-10 h-10 md:w-12 md:h-12 rounded-full text-[#cfa54b] bg-white shadow-lg hover:bg-[#f7f7f7] transition-colors duration-200 flex items-center justify-center"
             aria-label="Previous offers"
           >
@@ -175,6 +186,7 @@ const AvailableOffers = () => {
           <button
             type="button"
             onClick={handleNext}
+            disabled={total <= 1}
             className="w-10 h-10 md:w-12 md:h-12 rounded-full text-[#cfa54b] bg-white shadow-lg hover:bg-[#f7f7f7] transition-colors duration-200 flex items-center justify-center"
             aria-label="Next offers"
           >
@@ -206,7 +218,11 @@ const AvailableOffers = () => {
           slidesPerView={2}
           viewAllLink="/offers"
           renderSlide={(offer) => (
-            <div className="relative group overflow-hidden">
+            <Link
+              to={`/offers/${offer.id}`}
+              state={{ offer }}
+              className="relative group overflow-hidden block"
+            >
               {/* Offer ribbon banner */}
               <div className="absolute top-4 left-4 z-10">
                 <div className="relative">
@@ -255,7 +271,7 @@ const AvailableOffers = () => {
                   />
                 </div>
               </div>
-            </div>
+            </Link>
           )}
         />
       </div>

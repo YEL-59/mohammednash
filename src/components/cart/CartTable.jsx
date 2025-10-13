@@ -1,7 +1,7 @@
 "  "
 import { Button } from "@/components/ui/button"
 import { Minus, Plus, Trash2, X, ShoppingCart } from "lucide-react"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { toast } from "sonner"
 import { Link, useNavigate } from "react-router-dom"
 import useFetch from "@/hooks/use-fetch"
@@ -18,6 +18,60 @@ const CartTable = ({ onProductSelect }) => {
   const navigate = useNavigate()
   const { user } = useAuth()
   const { openLoginModal } = useLoginModal()
+
+  const getQuantityStorageKey = useCallback((productId) => {
+    if (!productId) return null
+    const userKey = user?.id ? `user_${user.id}` : "guest"
+    return `product_qty_${userKey}_${productId}`
+  }, [user?.id])
+
+  const getStoredQuantity = useCallback((productId) => {
+    if (typeof window === "undefined") return null
+    const key = getQuantityStorageKey(productId)
+    if (!key) return null
+    try {
+      const stored = localStorage.getItem(key)
+      if (!stored) return null
+      const parsed = parseInt(stored, 10)
+      return Number.isNaN(parsed) || parsed <= 0 ? null : parsed
+    } catch (error) {
+      console.warn("CartTable - Failed to read stored quantity", error)
+      return null
+    }
+  }, [getQuantityStorageKey])
+
+  const persistQuantity = useCallback((productId, qty) => {
+    if (typeof window === "undefined") return
+    const key = getQuantityStorageKey(productId)
+    if (!key) return
+    try {
+      localStorage.setItem(key, String(qty))
+    } catch (error) {
+      console.warn("CartTable - Failed to persist quantity", error)
+    }
+  }, [getQuantityStorageKey])
+
+  const clearStoredQuantity = useCallback((productId) => {
+    if (typeof window === "undefined") return
+    const key = getQuantityStorageKey(productId)
+    if (!key) return
+    try {
+      localStorage.removeItem(key)
+    } catch (error) {
+      console.warn("CartTable - Failed to clear quantity", error)
+    }
+  }, [getQuantityStorageKey])
+
+  const applyStoredQuantities = useCallback((items = []) => {
+    return items.map(item => {
+      const storedQty = getStoredQuantity(item.product?.id)
+      const quantity = storedQty ?? item.quantity ?? 1
+      return {
+        ...item,
+        quantity
+      }
+    })
+  }, [getStoredQuantity])
 
   useEffect(() => {
     if (user) {
@@ -73,7 +127,7 @@ const CartTable = ({ onProductSelect }) => {
       )
 
       if (response.data.status && Array.isArray(response.data.data)) {
-        setCartItems(response.data.data)
+        setCartItems(applyStoredQuantities(response.data.data))
       } else {
         setCartItems([])
       }
@@ -93,11 +147,13 @@ const CartTable = ({ onProductSelect }) => {
   const updateQuantity = (cartItemId, newQuantity) => {
     if (newQuantity < 1) return;
     setCartItems(prevItems =>
-      prevItems.map(item =>
-        item.id === cartItemId
-          ? { ...item, quantity: newQuantity }
-          : item
-      )
+      prevItems.map(item => {
+        if (item.id !== cartItemId) return item
+        if (item.product?.id) {
+          persistQuantity(item.product.id, newQuantity)
+        }
+        return { ...item, quantity: newQuantity }
+      })
     );
     toast.success('Quantity updated successfully');
   }
@@ -129,6 +185,9 @@ const CartTable = ({ onProductSelect }) => {
       if (response.data.status) {
         // Remove item from local state using cartItemId
         setCartItems(prevItems => prevItems.filter(item => item.id !== cartItemId))
+        if (itemToDelete?.product?.id) {
+          clearStoredQuantity(itemToDelete.product.id)
+        }
         toast.success('Item removed from cart')
         setShowDeleteModal(false)
         setItemToDelete(null)
@@ -218,7 +277,7 @@ const CartTable = ({ onProductSelect }) => {
         product_image: item.product?.product_image,
         regular_price: item.product?.regular_price,
         discount_price: item.product?.discount_price,
-        quantity: item.quantity || 1
+        quantity: (getStoredQuantity(item.product?.id) ?? item.quantity) || 1
       })),
       subtotal,
       deliveryCharge,
@@ -262,7 +321,7 @@ const CartTable = ({ onProductSelect }) => {
 
   if (isLoading) {
     return (
-      <Loader message="Loading cart..." />
+      <Loader />
     )
   }
 
@@ -385,8 +444,8 @@ const CartTable = ({ onProductSelect }) => {
                           <div className="text-xs md:text-sm text-gray-500">Code: {item.product?.product_code}</div>
                         </div>
                       </td>
-                      <td className="py-3 px-2 md:px-6 text-heading text-sm md:text-base leading-6">
-                        ${getItemPrice(item)}
+                      <td className="py-3 px-2 md:px-6 text-heading text-sm md:text-base leading-6 text-nowrap">
+                        KWD {getItemPrice(item)}
                       </td>
                       <td className="py-3 px-2 md:px-6 text-center">
                         <div className="flex items-center gap-2 md:gap-4 justify-center">
@@ -411,8 +470,8 @@ const CartTable = ({ onProductSelect }) => {
                           </Button>
                         </div>
                       </td>
-                      <td className="py-3 px-2 md:px-6 text-center text-heading font-medium text-sm md:text-base">
-                        ${calculateItemTotal(item)}
+                      <td className="py-3 px-2 md:px-6 text-center text-heading font-medium text-nowrap text-sm md:text-base">
+                        KWD {calculateItemTotal(item)}
                       </td>
                       <td className="py-3 px-2 md:px-6 text-center">
                         <Button
@@ -470,7 +529,7 @@ const CartTable = ({ onProductSelect }) => {
                         </Button>
                       </div>
                       <div className="font-semibold text-heading mb-2">
-                        Total: ${calculateItemTotal(item)}
+                        Total: KWD {calculateItemTotal(item)}
                       </div>
                       <Button
                         variant="outline"
@@ -497,24 +556,24 @@ const CartTable = ({ onProductSelect }) => {
               <div className="space-y-4 mb-6 text-base md:text-lg">
                 <div className="flex justify-between items-center">
                   <span className="text-heading">Price</span>
-                  <span className="font-medium">KD {subtotal.toFixed(2)}</span>
+                  <span className="font-medium">KWD {subtotal.toFixed(2)}</span>
                 </div>
 
                 <div className="flex justify-between items-center">
                   <span className="text-heading">Delivery Charge</span>
-                  <span className="font-medium">KD {deliveryCharge.toFixed(2)}</span>
+                  <span className="font-medium">KWD {deliveryCharge.toFixed(2)}</span>
                 </div>
 
                 <div className="flex justify-between items-center">
                   <span className="text-heading">Subtotal</span>
-                  <span className="font-medium">KD {subtotal.toFixed(2)}</span>
+                  <span className="font-medium">KWD {subtotal.toFixed(2)}</span>
                 </div>
 
                 <hr className="border-gray-200" />
 
                 <div className="flex justify-between items-center text-lg md:text-xl">
                   <span className="font-medium">Total</span>
-                  <span className="font-bold">KD {total.toFixed(2)}</span>
+                  <span className="font-bold">KWD {total.toFixed(2)}</span>
                 </div>
               </div>
 
