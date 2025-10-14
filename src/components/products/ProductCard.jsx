@@ -5,8 +5,10 @@ import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { useLoginModal } from "@/context/LoginModalContext";
+import { useTranslation } from "react-i18next";
 
 const ProductCard = ({ product, isWishlist = false, onWishlistChange }) => {
+  const { t } = useTranslation();
   console.log("ProductCard Render:", product);
   const [isLoading, setIsLoading] = useState(false);
   const [isInWishlist, setIsInWishlist] = useState(isWishlist);
@@ -81,7 +83,7 @@ const ProductCard = ({ product, isWishlist = false, onWishlistChange }) => {
 
         // Only show toast if not handled by parent component
         if (!onWishlistChange) {
-          toast.success(newWishlistState ? "Added to wishlist" : "Removed from wishlist");
+          toast.success(newWishlistState ? t("common.addToWishlist") : t("common.removeFromWishlist"));
         }
       } else {
         throw new Error(`API returned status: ${response.status}`);
@@ -91,14 +93,14 @@ const ProductCard = ({ product, isWishlist = false, onWishlistChange }) => {
       console.error("Error updating wishlist:", error);
 
       if (error.response?.status === 401) {
-        toast.error("Please login again to continue");
+        toast.error(t("auth.loginFailed"));
         openLoginModal();
       } else if (error.response?.status === 404) {
-        toast.error("Wishlist endpoint not found. Please check the API URL.");
+        toast.error(t("errors.productNotFound"));
       } else if (error.response?.status === 500) {
-        toast.error("Server error. Please try again later.");
+        toast.error(t("errors.somethingWentWrong"));
       } else {
-        toast.error(`Failed to ${newWishlistState ? 'add to' : 'remove from'} wishlist. Please try again.`);
+        toast.error(t(`common.tryAgain`));
       }
     } finally {
       setIsLoading(false);
@@ -136,7 +138,7 @@ const ProductCard = ({ product, isWishlist = false, onWishlistChange }) => {
       );
 
       if (response.status === 200 || response.status === 201) {
-        toast.success("Product added to cart!");
+        toast.success(t("home.addedToCart", { name: product.product_name }));
         // Dispatch event to update navbar cart count
         window.dispatchEvent(new Event('cartUpdated'));
       } else {
@@ -147,10 +149,10 @@ const ProductCard = ({ product, isWishlist = false, onWishlistChange }) => {
       console.error("Error adding to cart:", error);
 
       if (error.response?.status === 401) {
-        toast.error("Please login again to continue");
+        toast.error(t("auth.loginFailed"));
         openLoginModal();
       } else {
-        toast.error("Failed to add product to cart. Please try again.");
+        toast.error(t("home.addToCartFailed"));
       }
     } finally {
       setIsAddingToCart(false);
@@ -193,7 +195,7 @@ const ProductCard = ({ product, isWishlist = false, onWishlistChange }) => {
           {product.product_image ? (
             <img
               src={product.product_image}
-              alt={product.product_name || "Product image"}
+              alt={product.product_name || t("products.productDetails")}
               className="h-[300px] w-[300px] object-contain mx-auto transition-all duration-700 ease-out group-hover:scale-110 group-hover:rotate-0"
               loading="lazy"
             />
@@ -203,7 +205,7 @@ const ProductCard = ({ product, isWishlist = false, onWishlistChange }) => {
                 <div className="w-20 h-20 mx-auto mb-3 border-2 border-gray-300 border-dashed rounded-xl flex items-center justify-center transition-all duration-300 group-hover:border-[#cfa54b] group-hover:scale-110">
                   <span className="text-3xl">📷</span>
                 </div>
-                <p className="text-sm font-medium">No image available</p>
+                <p className="text-sm font-medium">{t("errors.bannerLoadFailed")}</p>
               </div>
             </div>
           )}
@@ -217,7 +219,7 @@ const ProductCard = ({ product, isWishlist = false, onWishlistChange }) => {
             ? 'bg-white/95 border-red-300 opacity-100 scale-100'
             : 'bg-white/90 border-gray-200 opacity-0 group-hover:opacity-100 group-hover:scale-100 scale-75'
             } ${isLoading ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:shadow-2xl hover:scale-110 active:scale-95'}`}
-          aria-label={isInWishlist ? "Remove from wishlist" : "Add to wishlist"}
+          aria-label={isInWishlist ? t("common.removeFromWishlist") : t("common.addToWishlist")}
         >
           <Heart
             className={`h-5 w-5 transition-all duration-500 ${isInWishlist
@@ -238,17 +240,17 @@ const ProductCard = ({ product, isWishlist = false, onWishlistChange }) => {
             {isAddingToCart ? (
               <>
                 <div className="w-5 h-5 border-3 border-white border-t-transparent rounded-full animate-spin" />
-                <span className="text-sm tracking-wide">Adding...</span>
+                <span className="text-sm tracking-wide">{t("common.loading")}</span>
               </>
             ) : isOutOfStock ? (
               <>
                 <ShoppingCart className="h-5 w-5 transition-transform duration-300 group-hover:rotate-12" />
-                <span className="text-sm tracking-wide">Out of Stock</span>
+                <span className="text-sm tracking-wide">{t("common.outOfStock")}</span>
               </>
             ) : (
               <>
                 <ShoppingCart className="h-5 w-5 transition-transform duration-300 group-hover:rotate-12" />
-                <span className="text-sm tracking-wide">Add to Cart</span>
+                <span className="text-sm tracking-wide">{t("common.addToCart")}</span>
               </>
             )}
           </button>

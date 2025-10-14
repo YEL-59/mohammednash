@@ -7,6 +7,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import SwiperCarousel from "../reusable/SwiperCarousel";
 import { MoveRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 const CARDS_TO_SHOW = 3;
 
@@ -15,6 +16,7 @@ const AvailableOffers = () => {
   console.log("Offers", offers);
   const [start, setStart] = useState(0);
   const [direction, setDirection] = useState(0);
+  const { t } = useTranslation();
 
   // Looping carousel logic for 3 cards
   const total = offers?.data?.length || 0;
@@ -76,11 +78,9 @@ const AvailableOffers = () => {
     <div className="container md:mx-auto !p-0 overflow-x-hidden ">
       {/* Centered Title and Text */}
       <div className="hidden lg:flex flex-col items-center justify-center mb-8 text-center">
-        <Title title="Most Availed" subtitle={" Offers"} />
+        <Title title={t("home.mostAvailed")} subtitle={t("home.offersTitle")} />
         <p className="text-sm md:text-lg text-muted-foreground max-w-2xl my-2.5">
-          "Take advantage of our most availed skincare offers for a radiant
-          complexion. Transform your beauty routine with these unbeatable
-          deals."
+          {t("home.offersDescription")}
         </p>
       </div>
 
@@ -199,7 +199,7 @@ const AvailableOffers = () => {
             to="/offers"
             className="text-[16px] flex items-center gap-2 md:text-[20px] font-medium text-accent bg-accent-foreground px-6 py-1.5 font-kaiseiHarunoUmi cursor-pointer hover:bg-accent-foreground/80"
           >
-            View All <span className="inline-block items-center"><MoveRight /></span>
+            {t("common.viewAll")}<span className="inline-block items-center"><MoveRight /></span>
           </Link>
         </div>
         {/* "View All" button only shown on desktop */}
@@ -213,7 +213,7 @@ const AvailableOffers = () => {
       {/* Mobile Swiper Carousel - Keep original for mobile */}
       <div className="lg:hidden">
         <SwiperCarousel
-          title="Most Availed" subtitle={" Offers"}
+          title={t("home.mostAvailed")} subtitle={t("home.offersTitle")}
           items={offers?.data}
           slidesPerView={2}
           viewAllLink="/offers"

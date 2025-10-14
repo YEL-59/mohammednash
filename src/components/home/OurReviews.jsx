@@ -1,5 +1,3 @@
-
-
 import { useState, useEffect } from "react";
 import { Star, Quote, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,8 +5,10 @@ import Title from "../reusable/Title";
 import useFetch from "@/hooks/use-fetch";
 import Skeleton from "react-loading-skeleton";
 import { motion, AnimatePresence } from "framer-motion";
+import { useTranslation } from "react-i18next";
 
 export default function ReviewsCarousel() {
+  const { t } = useTranslation();
   const { data: reviews, loading, error } = useFetch("/get-admin/review");
   console.log("Reviews Data:", reviews);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -168,10 +168,9 @@ export default function ReviewsCarousel() {
       <div className="container px-4 mx-auto relative z-10">
         {/* Header */}
         <div className="flex flex-col items-center text-center mb-8 md:mb-12 lg:mb-16 gap-4 md:gap-6">
-          <Title title="Our" subtitle={"Testimonials"} />
+          <Title title={t("home.our")} subtitle={t("home.testimonials")} />
           <p className="text-sm md:text-base text-gray-500 max-w-2xl mt-2">
-            "Read our testimonials to see how our skincare products have<br />
-            transformed lives. Discover why customers love and trust our brand."
+            {t("home.testimonialsDescription")}
           </p>
         </div>
 
@@ -253,7 +252,7 @@ export default function ReviewsCarousel() {
                           </span>
                         </div>
                         <div className="text-xs text-gray-400 font-medium">
-                          Verified
+                          {t('home.verified')}
                         </div>
                       </div>
                     </motion.div>
@@ -350,7 +349,7 @@ export default function ReviewsCarousel() {
                     </span>
                   </div>
                   <div className="text-xs text-gray-400 font-medium">
-                    Verified
+                    {t('home.verified')}
                   </div>
                 </div>
               </motion.div>

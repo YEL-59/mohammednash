@@ -3,8 +3,10 @@ import SwiperCarousel from "../reusable/SwiperCarousel";
 import ProductCard from "./ProductCard";
 import { useState, useEffect } from "react";
 import axios from "axios";
+import { useTranslation } from "react-i18next";
 
 const RelatedProducts = ({ className, id }) => {
+  const { t } = useTranslation();
   const [relatedProducts, setRelatedProducts] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -43,7 +45,7 @@ const RelatedProducts = ({ className, id }) => {
   }
 
   if (loading) {
-    return <div className="container py-20">Loading related products...</div>;
+    return <div className="container py-20">{t("common.loading")}</div>;
   }
 
   if (error) {
@@ -57,7 +59,8 @@ const RelatedProducts = ({ className, id }) => {
 
   return (
     <SwiperCarousel
-      title="Related " subtitle={" Products"}
+      title={t("products.relatedProductsTitle")}
+      subtitle={t("products.relatedProductsSubtitle")}
       items={relatedProducts.data}
       slidesPerView={4}
       className={className}

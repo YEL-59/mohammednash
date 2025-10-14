@@ -6,10 +6,12 @@ import useFetch from "@/hooks/use-fetch";
 import Title from "../reusable/Title";
 import { Link } from "react-router-dom";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 const BlogPost = () => {
   const { data: blogPosts } = useFetch("/get-all-blogs");
   const [currentPage, setCurrentPage] = useState(1);
+  const { t } = useTranslation();
   const postsPerPage = 6;
 
   // Calculate pagination values
@@ -71,7 +73,7 @@ const BlogPost = () => {
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         {/* Title */}
         <div className="flex justify-between items-center">
-          <Title title="Most" subtitle={"Read"} />
+          <Title title={t("blog.mostReadTitle")} subtitle={t("blog.mostReadSubtitle")} />
         </div>
 
         {/* Blog Posts Grid - 3 columns */}
@@ -118,7 +120,7 @@ const BlogPost = () => {
                   : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400'
                   }`}
               >
-                Previous
+                {t("common.prev")}
               </button>
 
               {/* Page Numbers */}
@@ -147,7 +149,7 @@ const BlogPost = () => {
                   : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400'
                   }`}
               >
-                Next
+                {t("common.next")}
               </button>
             </div>
           </div>
@@ -156,7 +158,11 @@ const BlogPost = () => {
         {/* Posts Count Info */}
         {totalPosts > 0 && (
           <div className="text-center text-gray-600 text-sm my-6">
-            Showing {startIndex + 1}-{Math.min(startIndex + postsPerPage, totalPosts)} of {totalPosts} posts
+            {t("blog.showingPosts", {
+              start: startIndex + 1,
+              end: Math.min(startIndex + postsPerPage, totalPosts),
+              total: totalPosts
+            })}
           </div>
         )}
 

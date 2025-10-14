@@ -1,27 +1,30 @@
-"  "
+
 import useFetch from "@/hooks/use-fetch";
 import { Skeleton } from "../ui/skeleton";
+import { useTranslation } from "react-i18next";
+
 
 
 const ContactDetails = () => {
+  const { t } = useTranslation();
   const { data: contactDetails, loading, error } = useFetch("/contact-us");
 
   // Define contact items based on API response
   const contactItems = [
     {
       icon: "/mailbox.svg",
-      title: "Email",
-      description: contactDetails?.data?.email || "Not available",
+      title: t("contact.email"),
+      description: contactDetails?.data?.email || t("contact.notAvailable", "Not available"),
     },
     {
       icon: "/phone.svg",
-      title: "WhatsApp",
-      description: contactDetails?.data?.hotline || "Not available",
+      title: t("contact.whatsapp", "WhatsApp"),
+      description: contactDetails?.data?.hotline || t("contact.notAvailable", "Not available"),
     },
     {
       icon: "/map.svg",
-      title: "Address",
-      description: contactDetails?.data?.address || "Not available",
+      title: t("contact.address"),
+      description: contactDetails?.data?.address || t("contact.notAvailable", "Not available"),
     },
   ];
 
@@ -33,7 +36,7 @@ const ContactDetails = () => {
           background: "linear-gradient(28deg, #F1FAFE 38.91%, #F8DAB0 118.26%)",
         }}
       >
-        <p className="text-red-500">Failed to load contact details. Please try again later.</p>
+        <p className="text-red-500">{t("contact.failedToLoad", "Failed to load contact details. Please try again later.")}</p>
       </div>
     );
   }
@@ -46,10 +49,10 @@ const ContactDetails = () => {
       }}
     >
       <h1 className="text-[24px] font-inter font-bold uppercase text-heading">
-        Contact Us
+        {t("contact.title", "Contact Us")}
       </h1>
       <h6 className="text-[20px] font-inter font-normal text-heading mt-[12px]">
-        Our Branch Office -
+        {t("contact.branchOffice", "Our Branch Office -")}
       </h6>
 
       <div className="mt-[60px]">

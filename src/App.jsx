@@ -3,7 +3,6 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import DynamicFavicon from "@/components/reusable/DynamicFavicon";
 import { AuthProvider } from "@/context/AuthContext";
-import { LanguageProvider } from "@/context/TranslationContext";
 import { LoginModalProvider } from "@/context/LoginModalContext";
 import HomePage from "@/app/page";
 import AboutPage from "@/app/about/page";
@@ -36,34 +35,32 @@ function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <LanguageProvider>
-          <LoginModalProvider>
-            <DynamicFavicon />
-            <Navbar />
-            <main className="min-h-screen">
-              <Routes>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/about" element={<AboutPage />} />
-                <Route path="/blog" element={<BlogPage />} />
-                <Route path="/blog/:slug" element={<BlogDetailsPage />} />
-                <Route path="/cart" element={<CartPage />} />
-                <Route path="/checkout" element={<CheckoutPage />} />
-                <Route path="/contact" element={<ContactPage />} />
-                <Route path="/dynamic-page/:id" element={<DynamicPage />} />
-                <Route path="/offers" element={<OffersPage />} />
-                <Route path="/offers/:id" element={<OfferDetails />} />
-                <Route path="/products" element={<ProductsPage />} />
-                <Route path="/products/:id" element={<ProductDetailsPage />} />
-                <Route path="/profile" element={<ProfilePage />} />
-                <Route path="/profile/change-password" element={<ChangePasswordPage />} />
-                <Route path="/videos" element={<VideosPage />} />
-                <Route path="/wishlist" element={<WishlistPage />} />
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </main>
-            <Footer />
-          </LoginModalProvider>
-        </LanguageProvider>
+        <LoginModalProvider>
+          <DynamicFavicon />
+          <Navbar />
+          <main className="min-h-screen">
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/blog" element={<BlogPage />} />
+              <Route path="/blog/:slug" element={<BlogDetailsPage />} />
+              <Route path="/cart" element={<CartPage />} />
+              <Route path="/checkout" element={<CheckoutPage />} />
+              <Route path="/contact" element={<ContactPage />} />
+              <Route path="/dynamic-page/:id" element={<DynamicPage />} />
+              <Route path="/offers" element={<OffersPage />} />
+              <Route path="/offers/:id" element={<OfferDetails />} />
+              <Route path="/products" element={<ProductsPage />} />
+              <Route path="/products/:id" element={<ProductDetailsPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/profile/change-password" element={<ChangePasswordPage />} />
+              <Route path="/videos" element={<VideosPage />} />
+              <Route path="/wishlist" element={<WishlistPage />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </main>
+          <Footer />
+        </LoginModalProvider>
       </AuthProvider>
       <Toaster position="bottom-right" />
     </BrowserRouter>

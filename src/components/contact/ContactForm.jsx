@@ -6,8 +6,10 @@ import { Textarea } from "../ui/textarea";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 const ContactForm = () => {
+  const { t } = useTranslation();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const {
     register,
@@ -52,7 +54,7 @@ const ContactForm = () => {
 
       if (result.status === true) {
         toast.success(result.message, {
-          description: "We'll get back to you soon",
+          description: t("contact.successDescription", "We'll get back to you soon"),
         });
         reset();
       } else {
@@ -63,10 +65,10 @@ const ContactForm = () => {
             errorMessages.push(...errorArray);
           });
         }
-        toast.error(errorMessages.join(", ") || result.message || "Submission failed");
+        toast.error(errorMessages.join(", ") || result.message || t("contact.submissionFailed", "Submission failed"));
       }
     } catch (error) {
-      toast.error(error.message || "An unexpected error occurred");
+      toast.error(error.message || t("contact.unexpectedError", "An unexpected error occurred"));
     } finally {
       setIsSubmitting(false);
     }
@@ -74,13 +76,13 @@ const ContactForm = () => {
   return (
     <div className="mt-10">
       <h1 className="text-heading font-inter font-semibold text-[30px]">
-        Get In Touch with Enquires & Offers
+        {t("contact.formTitle", "Get In Touch with Enquires & Offers")}
       </h1>
       <p className="text-secondary font-inter font-normal text-[16px] mt-4">
-        Do You Need Assistance Placing you Order Or Making A Purchase?
+        {t("contact.formAssistance", "Do You Need Assistance Placing you Order Or Making A Purchase?")}
       </p>
       <p className="text-secondary font-inter font-normal text-[16px] mb-10">
-        Have Questions before Making A Purchase?
+        {t("contact.formQuestions", "Have Questions before Making A Purchase?")}
       </p>
       <form
         onSubmit={handleSubmit(onSubmit)}
@@ -90,8 +92,8 @@ const ContactForm = () => {
           <Input
             type="text"
             className={"h-[45px] rounded-none"}
-            placeholder="Full name"
-            {...register("full_name", { required: "Full name is required" })}
+            placeholder={t("contact.fullName", "Full name")}
+            {...register("full_name", { required: t("contact.fullNameRequired", "Full name is required") })}
           />
           {errors.full_name && (
             <p className="text-red-500 text-sm mt-1">{errors.full_name.message}</p>
@@ -102,8 +104,8 @@ const ContactForm = () => {
           <Input
             type="text"
             className={"h-[45px] rounded-none"}
-            placeholder="Subject"
-            {...register("subject", { required: "Subject is required" })}
+            placeholder={t("contact.subject", "Subject")}
+            {...register("subject", { required: t("contact.subjectRequired", "Subject is required") })}
           />
           {errors.subject && (
             <p className="text-red-500 text-sm mt-1">{errors.subject.message}</p>
@@ -114,12 +116,12 @@ const ContactForm = () => {
           <Input
             type="email"
             className={"h-[45px] rounded-none"}
-            placeholder="Email Address"
+            placeholder={t("contact.emailAddress", "Email Address")}
             {...register("email_address", {
-              required: "Email is required",
+              required: t("contact.emailRequired", "Email is required"),
               pattern: {
                 value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
-                message: "Invalid email address",
+                message: t("contact.emailInvalid", "Invalid email address"),
               },
             })}
           />
@@ -133,8 +135,8 @@ const ContactForm = () => {
         <div>
           <Textarea
             className={"h-[128px] rounded-none"}
-            placeholder="Enter your message"
-            {...register("comment", { required: "Message is required" })}
+            placeholder={t("contact.messagePlaceholder", "Enter your message")}
+            {...register("comment", { required: t("contact.messageRequired", "Message is required") })}
           />
           {errors.comment && (
             <p className="text-red-500 text-sm mt-1">{errors.comment.message}</p>
@@ -149,7 +151,7 @@ const ContactForm = () => {
             }
             disabled={isSubmitting}
           >
-            {isSubmitting ? "Sending..." : "Send Message"}
+            {isSubmitting ? t("contact.sending", "Sending...") : t("contact.sendMessage", "Send Message")}
           </Button>
         </div>
       </form>

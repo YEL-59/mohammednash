@@ -8,6 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 const CARDS_TO_SHOW = 2;
 
@@ -15,6 +16,7 @@ const OffersPage = () => {
   const { data: offers, loading, error } = useFetch("/get-all-offers");
   const [start, setStart] = useState(0);
   const [direction, setDirection] = useState(0); // 0: right, 1: left
+  const { t } = useTranslation();
 
   // Looping carousel logic for 3 cards
   const total = offers?.data?.length || 0;
@@ -69,7 +71,7 @@ const OffersPage = () => {
   if (loading) {
     return (
       <>
-        <SectionBanner title="Offers" />
+        <SectionBanner title={t("offers.title")} />
         <div className="md:mt-[120px] mt-[60px] mb-20">
           <div className="container mx-auto px-4">
             {/* Title and Arrows Skeleton */}
@@ -114,12 +116,12 @@ const OffersPage = () => {
   if (error) {
     return (
       <>
-        <SectionBanner title="Offers" />
+        <SectionBanner title={t("offers.title")} />
         <div className="md:mt-[120px] mt-[60px] mb-20">
           <div className="container mx-auto px-4">
-            <Title title="Most Availed Offers" />
+            <Title title={t("home.mostAvailedOffers")} subtitle={t("offers.title")} />
             <div className="text-center py-10">
-              <p className="text-gray-500">Failed to load offers. Please try again later.</p>
+              <p className="text-gray-500">{t("offers.noOffers")}</p>
             </div>
           </div>
         </div>
@@ -130,7 +132,7 @@ const OffersPage = () => {
 
   return (
     <>
-      <SectionBanner title="Offers" />
+      <SectionBanner title={t("offers.title")} />
       <div className="md:mt-[120px] mt-[60px] mb-20">
         <div className="container mx-auto px-4 !p-0 overflow-x-hidden">
           {/* Desktop View - Animated Carousel */}
@@ -138,24 +140,24 @@ const OffersPage = () => {
             {/* Title and Arrows */}
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-3">
-                <Title title="Most Availed" subtitle={"Offers"} />
+                <Title title={t("home.mostAvailedOffers")} subtitle={t("offers.title")} />
               </div>
               <div className="flex gap-2">
-                <button
+                <Button
                   onClick={handlePrev}
                   variant="outline"
                   size="icon"
                   className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/90 backdrop-blur-sm border border-white/20 shadow-lg hover:bg-white hover:shadow-xl transition-all duration-300 hover:scale-105"
-                  aria-label="Previous offer"
+                  aria-label={t("common.prev")}
                 >
                   <ChevronLeft className="w-4 h-4 md:w-5 md:h-5 text-[#cfa54b]" />
-                </button>
+                </Button>
                 <Button
                   onClick={handleNext}
                   variant="outline"
                   size="icon"
                   className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/90 backdrop-blur-sm border border-white/20 shadow-lg hover:bg-white hover:shadow-xl transition-all duration-300 hover:scale-105"
-                  aria-label="Next offer"
+                  aria-label={t("common.next")}
                 >
                   <ChevronRight className="w-4 h-4 md:w-5 md:h-5 text-[#cfa54b]" />
                 </Button>
@@ -198,7 +200,7 @@ const OffersPage = () => {
                                     clipPath: 'polygon(0% 0%, calc(100% - 15px) 0%, 100% 50%, calc(100% - 15px) 100%, 0% 100%, 15px 50%)'
                                   }}
                                 >
-                                  <span className="relative z-10 drop-shadow-sm">{offer.offer_name || 'Special Offer'}</span>
+                                  <span className="relative z-10 drop-shadow-sm">{offer.offer_name || t("offers.exclusiveOffer")}</span>
 
                                   {/* Decorative dots */}
                                   <div className="absolute left-2 top-1/2 transform -translate-y-1/2 w-1 h-1 bg-white opacity-60 rounded-full"></div>
@@ -248,7 +250,7 @@ const OffersPage = () => {
                                   className="image-fallback w-full h-full bg-gray-200 items-center justify-center hidden"
                                   style={{ display: 'none' }}
                                 >
-                                  <span className="text-gray-500">Image not available</span>
+                                  <span className="text-gray-500">{t("products.noImageAvailable")}</span>
                                 </div>
                               </motion.div>
                             </div>
@@ -263,7 +265,7 @@ const OffersPage = () => {
 
           {/* Mobile View - Original Grid Layout */}
           <div className="lg:hidden">
-            <Title title="Most Availed" subtitle={"Offers"} />
+            <Title title={t("home.mostAvailedOffers")} subtitle={t("offers.title")} />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-[40px]">
               {offers?.data?.map((offer, index) => (
                 <div key={index} className="relative group bg-gray-100 overflow-hidden">
@@ -278,7 +280,7 @@ const OffersPage = () => {
                           clipPath: 'polygon(0% 0%, calc(100% - 15px) 0%, 100% 50%, calc(100% - 15px) 100%, 0% 100%, 15px 50%)'
                         }}
                       >
-                        <span className="relative z-10 drop-shadow-sm">{offer.offer_name || 'Special Offer'}</span>
+                        <span className="relative z-10 drop-shadow-sm">{offer.offer_name || t("offers.exclusiveOffer")}</span>
 
                         {/* Decorative dots */}
                         <div className="absolute left-2 top-1/2 transform -translate-y-1/2 w-1 h-1 bg-white opacity-60 rounded-full"></div>
@@ -323,7 +325,7 @@ const OffersPage = () => {
                     className="w-full h-[400px] bg-gray-200 items-center justify-center hidden"
                     style={{ display: 'none' }}
                   >
-                    <span className="text-gray-500">Image not available</span>
+                    <span className="text-gray-500">{t("products.noImageAvailable")}</span>
                   </div>
                 </div>
               ))}
@@ -331,7 +333,7 @@ const OffersPage = () => {
 
             {(!offers?.data || offers.data.length === 0) && (
               <div className="text-center py-10">
-                <p className="text-gray-500">No offers available at the moment.</p>
+                <p className="text-gray-500">{t("offers.noOffers")}</p>
               </div>
             )}
           </div>

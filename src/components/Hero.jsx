@@ -1,26 +1,28 @@
 import { useSearchParams } from "react-router-dom";
 import { useState, useEffect } from "react";
 import useFetch from "@/hooks/use-fetch";
+import { useTranslation } from "react-i18next";
 
 export default function Hero() {
   const { data, loading, error } = useFetch("/get-banner");
   const [searchParams] = useSearchParams();
-  const lang = searchParams.get("lang") || "en";
+  const { t, i18n } = useTranslation();
+  const lang = searchParams.get("lang") || i18n.language;
 
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
-  const isArabic = lang === "ar";
+  const isArabic = i18n.language === "ar";
 
   // Get banner images from API response with fallback
   const bannerImages = data?.data?.image_paths || [];
 
   // Dynamic titles and subtitles based on API data
   const bannerTitles = [
-    data?.data?.banner_title || "Discover Your Perfect Style",
+    data?.data?.banner_title || t("home.heroTitle"),
   ];
 
   const bannerSubtitles = [
-    data?.data?.banner_subtitle || "Shop the latest trends with unbeatable prices and fast delivery.",
+    data?.data?.banner_subtitle || t("home.heroSubtitle"),
   ];
 
   // Auto slide functionality
@@ -66,7 +68,7 @@ export default function Hero() {
     return (
       <section className="flex items-center justify-center min-h-screen">
         <div className="animate-pulse">
-          <img src="/logo1.png" alt="Loading..." className="w-[250px] md:w-[400px]" />
+          <img src="/logo1.png" alt={t("common.loading")} className="w-[250px] md:w-[400px]" />
         </div>
       </section>
     );
@@ -77,8 +79,8 @@ export default function Hero() {
     return (
       <section className="bg-gray-900 flex items-center justify-center text-white min-h-screen">
         <div className="text-center">
-          <p className="text-red-400 text-xl mb-4">Failed to load banner</p>
-          <p className="text-gray-400">{error.message || "Please try again later"}</p>
+          <p className="text-red-400 text-xl mb-4">{t("errors.bannerLoadFailed")}</p>
+          <p className="text-gray-400">{error.message || t("errors.tryAgainLater")}</p>
         </div>
       </section>
     );
@@ -89,7 +91,7 @@ export default function Hero() {
     return (
       <section className="flex min-h-screen items-center justify-center">
         <div className="animate-pulse">
-          <img src="/logo1.png" alt="Loading..." className="w-[250px] md:w-[400px]" />
+          <img src="/logo1.png" alt={t("common.loading")} className="w-[250px] md:w-[400px]" />
         </div>
       </section>
     );

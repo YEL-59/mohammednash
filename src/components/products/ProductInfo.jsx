@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { useLoginModal } from "@/context/LoginModalContext";
 import axios from "axios";
+import { useTranslation } from "react-i18next";
 
 // Custom hook for cart operations
 const useCart = () => {
@@ -29,7 +30,7 @@ const useCart = () => {
     }
 
     if (!product?.data?.id) {
-      toast.error("Product information is missing");
+      toast.error(t("products.productNotFound"));
       return false;
     }
 
@@ -57,7 +58,7 @@ const useCart = () => {
         );
 
         if (existingItem) {
-          toast.error("This product already exists in your cart");
+          toast.error(t("cart.itemAlreadyInCart"));
           return false;
         }
       }
@@ -79,25 +80,25 @@ const useCart = () => {
 
       if (response.data.status) {
         toast.success(
-          `${product?.data?.product_name || "Product"} (${quantity}) added to cart!`
+          t("home.addedToCart", { name: product?.data?.product_name || t("products.productDetails"), quantity })
         );
 
         // Dispatch cart update event
         window.dispatchEvent(new Event('cartUpdated'));
         return true;
       } else {
-        toast.error(response.data.message || "Failed to add product to cart");
+        toast.error(response.data.message || t("home.addToCartFailed"));
         return false;
       }
     } catch (error) {
       console.error("Error adding to cart:", error);
       if (error.response?.status === 401) {
-        toast.error("Session expired. Please login again.");
+        toast.error(t("auth.loginFailed"));
         openLoginModal();
       } else if (error.response?.data?.message) {
         toast.error(error.response.data.message);
       } else {
-        toast.error("Failed to add product to cart. Please try again.");
+        toast.error(t("home.addToCartFailed"));
       }
       return false;
     }
@@ -107,6 +108,7 @@ const useCart = () => {
 };
 
 const ProductInfo = ({ product }) => {
+  const { t } = useTranslation();
   const [quantity, setQuantity] = useState(1);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [isWishlisted, setIsWishlisted] = useState(false);
@@ -183,7 +185,7 @@ const ProductInfo = ({ product }) => {
       quantity,
       isOutOfStock,
       isLowStock,
-      status: isOutOfStock ? "Out of stock" : isLowStock ? "Low stock" : "In stock",
+      status: isOutOfStock ? t("common.outOfStock") : isLowStock ? t("common.lowStock") : t("common.inStock"),
       statusColor: isOutOfStock ? "text-red-600" : isLowStock ? "text-orange-600" : "text-green-600"
     };
   }, [inventory]);
@@ -192,7 +194,7 @@ const ProductInfo = ({ product }) => {
     setQuantity(prev => {
       const next = Math.max(1, prev + change);
       if (inventory?.quantity && next > inventory.quantity) {
-        toast.warning(`Only ${inventory.quantity} item(s) available`);
+        toast.warning(t("products.onlyXItemsAvailable", { count: inventory.quantity }));
         return inventory.quantity;
       }
       return next;
@@ -201,7 +203,7 @@ const ProductInfo = ({ product }) => {
 
   const handleAddToCart = useCallback(async () => {
     if (stockInfo.isOutOfStock) {
-      toast.error("This product is currently out of stock");
+      toast.error(t("products.productOutOfStock"));
       return;
     }
 
@@ -218,15 +220,15 @@ const ProductInfo = ({ product }) => {
           text: data.short_description,
           url: window.location.href,
         });
-        toast.success("Product shared successfully!");
+        toast.success(t("products.productShared"));
       } catch (error) {
         if (error.name !== 'AbortError') {
-          toast.error("Failed to share product");
+          toast.error(t("products.shareFailed"));
         }
       }
     } else {
       navigator.clipboard.writeText(window.location.href);
-      toast.success("Product link copied to clipboard!");
+      toast.success(t("products.linkCopied"));
     }
   }, [data.product_name, data.short_description]);
 
@@ -240,7 +242,7 @@ const ProductInfo = ({ product }) => {
 
     const productId = data?.id;
     if (!productId) {
-      toast.error("Product information is missing");
+      toast.error(t("products.productNotFound"));
       return;
     }
 
@@ -267,7 +269,7 @@ const ProductInfo = ({ product }) => {
         const nextState = !isWishlisted;
         setIsWishlisted(nextState);
         window.dispatchEvent(new Event("wishlistUpdated"));
-        toast.success(nextState ? "Added to wishlist" : "Removed from wishlist");
+        toast.success(nextState ? t("common.addToWishlist") : t("common.removeFromWishlist"));
       } else {
         throw new Error(`API returned status: ${response.status}`);
       }
@@ -275,14 +277,14 @@ const ProductInfo = ({ product }) => {
       console.error("Error updating wishlist:", error);
 
       if (error.response?.status === 401) {
-        toast.error("Please login again to continue");
+        toast.error(t("auth.loginFailed"));
         openLoginModal();
       } else if (error.response?.status === 404) {
-        toast.error("Wishlist endpoint not found. Please check the API URL.");
+        toast.error(t("errors.productNotFound"));
       } else if (error.response?.status === 500) {
-        toast.error("Server error. Please try again later.");
+        toast.error(t("errors.somethingWentWrong"));
       } else {
-        toast.error(`Failed to ${isWishlisted ? "remove from" : "add to"} wishlist. Please try again.`);
+        toast.error(t("common.tryAgain"));
       }
     } finally {
       setIsWishlistLoading(false);
@@ -339,7 +341,7 @@ const ProductInfo = ({ product }) => {
                 KD {priceInfo.totalRegular}
               </div>
               <div className="px-2 py-1 bg-red-100 text-red-800 text-sm font-medium rounded">
-                Save {((priceInfo.regular - priceInfo.discount) / priceInfo.regular * 100).toFixed(0)}%
+                {t("products.savePercent", { percent: ((priceInfo.regular - priceInfo.discount) / priceInfo.regular * 100).toFixed(0) })}
               </div>
             </>
           ) : (
@@ -351,7 +353,7 @@ const ProductInfo = ({ product }) => {
 
         {priceInfo.hasDiscount && (
           <div className="text-sm text-gray-600">
-            You save KD {(priceInfo.regular - priceInfo.discount).toFixed(2)} per item
+            {t("products.youSave", { amount: (priceInfo.regular - priceInfo.discount).toFixed(2) })}
           </div>
         )}
       </div>
@@ -360,19 +362,19 @@ const ProductInfo = ({ product }) => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 py-4 border-y border-gray-200">
         <div className="space-y-3">
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-gray-900">Brand:</span>
+            <span className="font-semibold text-gray-900">{t("products.brand")}:</span>
             <span className="text-gray-700">{data.brand || "Alluredevine"}</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-gray-900">Availability:</span>
+            <span className="font-semibold text-gray-900">{t("products.availability")}:</span>
             <span className={`font-medium ${stockInfo.statusColor}`}>
               {stockInfo.status}
-              {stockInfo.isLowStock && ` (Only ${stockInfo.quantity} left)`}
+              {stockInfo.isLowStock && ` (${t("products.onlyXLeft", { count: stockInfo.quantity })})`}
             </span>
           </div>
           <div className="flex items-center gap-2 text-green-600">
             <Truck className="w-4 h-4" />
-            <span className="text-sm">Free shipping on orders over KD 50</span>
+            <span className="text-sm">{t("products.freeShipping")}</span>
           </div>
         </div>
       </div>
@@ -380,7 +382,7 @@ const ProductInfo = ({ product }) => {
       {/* Quantity & Add to Cart */}
       <div className="space-y-6">
         <div className="flex items-center gap-4">
-          <span className="font-semibold text-gray-900">Quantity:</span>
+          <span className="font-semibold text-gray-900">{t("common.quantity")}:</span>
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
@@ -407,7 +409,7 @@ const ProductInfo = ({ product }) => {
 
           {stockInfo.isLowStock && (
             <span className="text-sm text-orange-600">
-              Only {stockInfo.quantity} items left
+              {t("products.onlyXItemsLeft", { count: stockInfo.quantity })}
             </span>
           )}
         </div>
@@ -429,14 +431,14 @@ const ProductInfo = ({ product }) => {
             {isAddingToCart ? (
               <div className="flex items-center gap-2">
                 <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                <span>Adding...</span>
+                <span>{t("common.loading")}</span>
               </div>
             ) : stockInfo.isOutOfStock ? (
-              <span>Out of Stock</span>
+              <span>{t("common.outOfStock")}</span>
             ) : (
               <div className="flex items-center gap-2">
                 <ShoppingCart className="w-5 h-5" />
-                <span>Add to Cart</span>
+                <span>{t("common.addToCart")}</span>
               </div>
             )}
           </button>

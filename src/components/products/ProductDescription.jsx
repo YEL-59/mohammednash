@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
 import axios from "axios";
+import { useTranslation } from "react-i18next";
 
 // Custom hook for reviews management
 const useReviews = (productId) => {
@@ -37,7 +38,7 @@ const useReviews = (productId) => {
 
   const submitReview = useCallback(async (reviewData, userToken) => {
     if (!userToken) {
-      toast.error("Please sign in to submit a review");
+      toast.error(t("auth.loginRequired"));
       return false;
     }
 
@@ -58,14 +59,14 @@ const useReviews = (productId) => {
       );
 
       if (response.data.status) {
-        toast.success("Review submitted successfully!");
+        toast.success(t("products.reviewSubmitted"));
         await fetchReviews();
         return true;
       } else {
         throw new Error(response.data.message || "Failed to submit review");
       }
     } catch (error) {
-      toast.error(error.message || "Failed to submit review");
+      toast.error(error.message || t("products.reviewSubmitFailed"));
       return false;
     } finally {
       setSubmitting(false);
@@ -134,6 +135,7 @@ const ReviewCard = ({ review }) => {
 
 // Review Form
 const ReviewForm = ({ onSubmit, submitting }) => {
+  const { t } = useTranslation();
   const [reviewForm, setReviewForm] = useState({
     review_content: "",
     rating_point: 5,
@@ -143,7 +145,7 @@ const ReviewForm = ({ onSubmit, submitting }) => {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!reviewForm.review_content.trim()) {
-      toast.error("Please write a review");
+      toast.error(t("products.pleaseWriteReview"));
       return;
     }
     onSubmit(reviewForm);
@@ -153,13 +155,13 @@ const ReviewForm = ({ onSubmit, submitting }) => {
 
   return (
     <div className="w-full mx-auto bg-white border border-gray-200 rounded-lg p-6 my-8">
-      <h3 className="text-lg font-bold text-gray-900 mb-4">Write a Review</h3>
+      <h3 className="text-lg font-bold text-gray-900 mb-4">{t("products.writeReview")}</h3>
 
       <form onSubmit={handleSubmit} className="space-y-3">
         {/* Rating Selection */}
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-2">
-            Your Rating
+            {t("products.yourRating")}
           </label>
 
           <div className="flex items-center gap-4">
@@ -198,7 +200,7 @@ const ReviewForm = ({ onSubmit, submitting }) => {
         {/* Review Text */}
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-2">
-            Your Review
+            {t("products.yourReview")}
           </label>
           <Textarea
             value={reviewForm.review_content}
@@ -208,7 +210,7 @@ const ReviewForm = ({ onSubmit, submitting }) => {
                 review_content: e.target.value,
               }))
             }
-            placeholder="Share your experience with this product..."
+            placeholder={t("products.shareExperience")}
             className="w-full h-24 resize-none"
             required
           />
@@ -221,7 +223,7 @@ const ReviewForm = ({ onSubmit, submitting }) => {
             disabled={submitting}
             className="bg-primary hover:bg-primary/80 text-white text-xs px-4 py-2 rounded min-w-[100px]"
           >
-            {submitting ? "Submitting..." : "Submit Review"}
+            {submitting ? t("products.submitting") : t("products.submitReview")}
           </Button>
         </div>
       </form>
@@ -231,25 +233,28 @@ const ReviewForm = ({ onSubmit, submitting }) => {
 };
 
 // Reviews Modal
-const ReviewsModal = ({ reviews, onClose }) => (
-  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-    <div className="bg-white rounded-lg max-w-2xl w-full max-h-[80vh] overflow-hidden">
-      <div className="flex items-center justify-between p-4 border-b">
-        <h2 className="text-lg font-bold">All Reviews ({reviews.length})</h2>
-        <Button onClick={onClose} variant="ghost" size="sm" className="h-8 w-8 p-0">
-          <X className="h-4 w-4" />
-        </Button>
-      </div>
-      <div className="p-4 overflow-y-auto max-h-[calc(80vh-80px)]">
-        <div className="space-y-4">
-          {reviews.map((review) => (
-            <ReviewCard key={review.id} review={review} />
-          ))}
+const ReviewsModal = ({ reviews, onClose }) => {
+  const { t } = useTranslation();
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+      <div className="bg-white rounded-lg max-w-2xl w-full max-h-[80vh] overflow-hidden">
+        <div className="flex items-center justify-between p-4 border-b">
+          <h2 className="text-lg font-bold">{t("products.allReviews", { count: reviews.length })}</h2>
+          <Button onClick={onClose} variant="ghost" size="sm" className="h-8 w-8 p-0">
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
+        <div className="p-4 overflow-y-auto max-h-[calc(80vh-80px)]">
+          <div className="space-y-4">
+            {reviews.map((review) => (
+              <ReviewCard key={review.id} review={review} />
+            ))}
+          </div>
         </div>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 // ✅ Main Review Section (with Rating + Reviews + Form)
 const ProductReviewSection = ({
@@ -261,51 +266,55 @@ const ProductReviewSection = ({
   displayedReviews,
   showAllReviews,
   setShowAllReviews,
-}) => (
-  <>
-    {/* Write Review Form comes first */}
-    {user?.token && (
-      <ReviewForm onSubmit={onReviewSubmit} submitting={submitting} />
-    )}
+}) => {
+  const { t } = useTranslation();
+  return (
+    <>
+      {/* Write Review Form comes first */}
+      {user?.token && (
+        <ReviewForm onSubmit={onReviewSubmit} submitting={submitting} />
+      )}
 
-    <div className="border border-gray-300 rounded-lg p-6 bg-white">
-      <div className="flex flex-col gap-6">
-        <div className="flex items-center justify-between">
-          <h3 className="text-lg font-semibold">Customer Reviews ({reviews.length})</h3>
-          {reviews.length > 3 && (
-            <Button onClick={() => setShowAllReviews(true)} variant="outline" size="sm">
-              View All Reviews
-            </Button>
+      <div className="border border-gray-300 rounded-lg p-6 bg-white">
+        <div className="flex flex-col gap-6">
+          <div className="flex items-center justify-between">
+            <h3 className="text-lg font-semibold">{t("products.customerReviews", { count: reviews.length })}</h3>
+            {reviews.length > 3 && (
+              <Button onClick={() => setShowAllReviews(true)} variant="outline" size="sm">
+                {t("products.viewAllReviews")}
+              </Button>
+            )}
+          </div>
+
+          {loading ? (
+            <div className="text-center py-8">
+              <div className="mx-auto h-8 w-8 animate-spin rounded-full border-b-2 border-blue-600"></div>
+              <p className="mt-2 text-sm text-gray-600">{t("products.loadingReviews")}</p>
+            </div>
+          ) : displayedReviews.length > 0 ? (
+            <div className="space-y-4">
+              {displayedReviews.map((review) => (
+                <ReviewCard key={review.id} review={review} />
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-lg border-2 border-dashed border-gray-300 py-8 text-center">
+              <Star className="mx-auto mb-2 h-8 w-8 text-gray-400" />
+              <p className="text-sm text-gray-600">{t("products.noReviewsYet")}</p>
+            </div>
           )}
         </div>
-
-        {loading ? (
-          <div className="text-center py-8">
-            <div className="mx-auto h-8 w-8 animate-spin rounded-full border-b-2 border-blue-600"></div>
-            <p className="mt-2 text-sm text-gray-600">Loading reviews...</p>
-          </div>
-        ) : displayedReviews.length > 0 ? (
-          <div className="space-y-4">
-            {displayedReviews.map((review) => (
-              <ReviewCard key={review.id} review={review} />
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-lg border-2 border-dashed border-gray-300 py-8 text-center">
-            <Star className="mx-auto mb-2 h-8 w-8 text-gray-400" />
-            <p className="text-sm text-gray-600">No reviews yet. Be the first to review!</p>
-          </div>
-        )}
       </div>
-    </div>
-  </>
-);
+    </>
+  );
+};
 
 // Main Product Description
 const ProductDescription = ({
   description,
   additional_description,
 }) => {
+  const { t } = useTranslation();
   // Get id from query string (?id=3)
   const location = useLocation();
   const searchParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
@@ -334,7 +343,7 @@ const ProductDescription = ({
       {/* Product Description */}
       {description && (
         <div>
-          <h2 className="text-xl font-bold text-gray-900 mb-4">Product Details</h2>
+          <h2 className="text-xl font-bold text-gray-900 mb-4">{t("products.description")}</h2>
           <div
             className="text-gray-700 leading-relaxed prose prose-sm"
             dangerouslySetInnerHTML={{ __html: description }}
@@ -346,7 +355,7 @@ const ProductDescription = ({
       {additional_description && (
         <div>
           <h2 className="text-xl font-bold text-gray-900 mb-4">
-            Additional Information
+            {t("products.additionalInfo")}
           </h2>
           <div
             className="text-gray-700 leading-relaxed prose prose-sm"
@@ -358,7 +367,7 @@ const ProductDescription = ({
       {/* Reviews Section */}
       <div className="border-t pt-8">
         <h2 className="text-xl font-bold text-gray-900 mb-6">
-          Customer Reviews
+          {t("products.customerReviewsTitle")}
         </h2>
         <ProductReviewSection
           reviews={reviews}

@@ -1,5 +1,3 @@
-"  "
-
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Eye, EyeOff } from "lucide-react"
@@ -7,9 +5,11 @@ import { useState } from "react"
 import { useAuth } from "@/context/AuthContext"
 import { toast } from "sonner"
 import axios from "axios"
+import { useTranslation } from "react-i18next"
 
 const ChangePassword = () => {
   const { user } = useAuth()
+  const { t } = useTranslation()
   const [showCurrentPassword, setShowCurrentPassword] = useState(false)
   const [showNewPassword, setShowNewPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
@@ -47,21 +47,21 @@ const ChangePassword = () => {
     const newErrors = {}
 
     if (!formData.current_password) {
-      newErrors.current_password = "Current password is required"
+      newErrors.current_password = t("profile.currentPasswordRequired")
     }
 
     if (!formData.new_password) {
-      newErrors.new_password = "New password is required"
+      newErrors.new_password = t("profile.newPasswordRequired")
     } else if (formData.new_password.length < 8) {
-      newErrors.new_password = "Password must be at least 8 characters"
+      newErrors.new_password = t("profile.passwordMinLength")
     } else if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/.test(formData.new_password)) {
-      newErrors.new_password = "Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character"
+      newErrors.new_password = t("profile.passwordComplexity")
     }
 
     if (!formData.new_password_confirmation) {
-      newErrors.new_password_confirmation = "Please confirm your new password"
+      newErrors.new_password_confirmation = t("profile.confirmPasswordRequired")
     } else if (formData.new_password !== formData.new_password_confirmation) {
-      newErrors.new_password_confirmation = "Passwords do not match"
+      newErrors.new_password_confirmation = t("profile.passwordsDoNotMatch")
     }
 
     setErrors(newErrors)
@@ -81,7 +81,7 @@ const ChangePassword = () => {
       })
 
       if (response.data?.status) {
-        toast.success("Password updated successfully!")
+        toast.success(t("profile.passwordChanged"))
         // Reset form
         setFormData({
           current_password: "",
@@ -89,7 +89,7 @@ const ChangePassword = () => {
           new_password_confirmation: ""
         })
       } else {
-        toast.error(response.data?.message || "Failed to update password")
+        toast.error(response.data?.message || t("profile.failedToChangePassword"))
       }
     } catch (error) {
       console.error("Password update error:", error)
@@ -97,7 +97,7 @@ const ChangePassword = () => {
         // Handle validation errors from API
         setErrors(error.response.data.errors)
       } else {
-        toast.error(error.response?.data?.message || "Failed to update password")
+        toast.error(error.response?.data?.message || t("profile.failedToChangePassword"))
       }
     } finally {
       setIsLoading(false)
@@ -119,13 +119,13 @@ const ChangePassword = () => {
         {/* Current Password */}
         <div>
           <label htmlFor="currentPassword" className="block !text-[22px] font-medium text-gray-800 mb-1">
-            Current Password
+            {t("profile.currentPassword")}
           </label>
           <div className="relative">
             <Input
               id="currentPassword"
               type={showCurrentPassword ? "text" : "password"}
-              placeholder="••••••••"
+              placeholder={t("profile.passwordPlaceholder")}
               className={`w-full !text-[22px] pr-10 bg-white h-[75px] rounded-none ${errors.current_password ? "border-red-500" : ""
                 }`}
               value={formData.current_password}
@@ -149,13 +149,13 @@ const ChangePassword = () => {
         {/* New Password */}
         <div>
           <label htmlFor="newPassword" className="block !text-[22px] font-medium text-gray-800 mb-1">
-            New Password
+            {t("profile.newPassword")}
           </label>
           <div className="relative">
             <Input
               id="newPassword"
               type={showNewPassword ? "text" : "password"}
-              placeholder="••••••••"
+              placeholder={t("profile.passwordPlaceholder")}
               className={`w-full !text-[22px] pr-10 bg-white h-[75px] rounded-none ${errors.new_password ? "border-red-500" : ""
                 }`}
               value={formData.new_password}
@@ -179,13 +179,13 @@ const ChangePassword = () => {
         {/* Confirm New Password */}
         <div>
           <label htmlFor="confirmPassword" className="block !text-[22px] font-medium text-gray-800 mb-1">
-            Confirm New Password
+            {t("profile.confirmNewPassword")}
           </label>
           <div className="relative">
             <Input
               id="confirmPassword"
               type={showConfirmPassword ? "text" : "password"}
-              placeholder="••••••••"
+              placeholder={t("profile.passwordPlaceholder")}
               className={`w-full !text-[22px] pr-10 bg-white h-[75px] rounded-none ${errors.new_password_confirmation ? "border-red-500" : ""
                 }`}
               value={formData.new_password_confirmation}
@@ -214,14 +214,14 @@ const ChangePassword = () => {
           onClick={handleCancel}
           disabled={isLoading}
         >
-          Cancel
+          {t("common.cancel")}
         </Button>
         <Button
           className="flex-1 bg-black hover:bg-gray-800 text-white py-3 text-[22px] font-medium h-[75px]"
           onClick={handleSubmit}
           disabled={isLoading}
         >
-          {isLoading ? "Updating..." : "Save"}
+          {isLoading ? t("profile.updatingPassword") : t("profile.savePassword")}
         </Button>
       </div>
     </div>

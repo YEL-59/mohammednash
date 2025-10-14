@@ -1,5 +1,3 @@
-
-
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Navigation } from "swiper/modules";
 import "swiper/css";
@@ -14,9 +12,11 @@ import useFetch from "@/hooks/use-fetch";
 import { cartUtils } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
 import { useLoginModal } from "@/context/LoginModalContext";
+import { useTranslation } from "react-i18next";
 
 
 const NewsLetter = ({ className }) => {
+  const { t } = useTranslation();
   const prevRef = useRef(null);
   const nextRef = useRef(null);
   const [email, setEmail] = useState("");
@@ -50,33 +50,28 @@ const NewsLetter = ({ className }) => {
 
       if (success) {
         if (existingProductIndex !== -1) {
-          toast.success(`Quantity updated for ${product.product_name}`);
+          toast.success(t("home.quantityUpdated", { name: product.product_name }));
         } else {
-          toast.success(`${product.product_name} added to cart!`);
+          toast.success(t("home.addedToCart", { name: product.product_name }));
         }
       } else {
-        toast.error('Failed to add product to cart. Please try again.');
+        toast.error(t("home.addToCartFailed"));
       }
-
     } catch (error) {
-      console.error('Error adding to cart:', error);
-      toast.error('Failed to add product to cart. Please try again.');
+      toast.error(t("home.addToCartFailed"));
     }
-  }; const handleSubmit = async (e) => {
+  };
+  const handleSubmit = async (e) => {
     e.preventDefault();
-
     if (!email) {
-      toast.error("Please enter your email address");
+      toast.error(t("home.enterEmail"));
       return;
     }
-
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      toast.error("Please enter a valid email address");
+      toast.error(t("home.validEmail"));
       return;
     }
-
     setIsLoading(true);
-
     try {
       const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/newsletter-store`, {
         method: "POST",
@@ -85,22 +80,19 @@ const NewsLetter = ({ className }) => {
         },
         body: JSON.stringify({ email }),
       });
-
       const data = await response.json();
-
       if (data.status === true) {
         toast(data.data);
         setEmail("");
       } else {
-        toast.error(data.data.errors.email[0] || "Subscription failed. Please try again.");
+        toast.error(data.data.errors.email[0] || t("home.subscriptionFailed"));
       }
     } catch (error) {
-      toast("Network error. Please try again later.");
+      toast(t("errors.tryAgainLater"));
     } finally {
       setIsLoading(false);
     }
   };
-
   return (
     <div className={`mb-[80px] ${className}`}>
       <div className="container mx-auto">
@@ -133,16 +125,15 @@ const NewsLetter = ({ className }) => {
         >
           <div className="">
             <h1 className="text-[44px] font-inter text-heading font-bold">
-              Subscribe our newsletter
+              {t("home.newsletter")}
             </h1>
             <p className="text-heading text-[21.33px] mt-4 font-normal leading-[32px] font-lato">
-              The ideal way to stay in contact and learn about our exclusive
-              Offers.
+              {t("home.newsletterText")}
             </p>
             <form onSubmit={handleSubmit} className="flex flex-col gap-4 w-full lg:w-[413px] mt-[30px]">
               <input
                 type="email"
-                placeholder="Your email address"
+                placeholder={t("home.emailPlaceholder")}
                 className="w-full bg-white px-6 py-4 text-heading placeholder:text-heading font-inter text-[16px] font-normal"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -153,7 +144,7 @@ const NewsLetter = ({ className }) => {
                 className="bg-heading text-white mt-2.5 mb-8 px-6 py-4 rounded-none font-inter font-semibold hover:bg-opacity-90 transition disabled:opacity-70"
                 disabled={isLoading}
               >
-                {isLoading ? "Subscribing..." : "Subscribe"}
+                {isLoading ? t("home.subscribing") : t("home.subscribe")}
               </button>
             </form>
           </div>

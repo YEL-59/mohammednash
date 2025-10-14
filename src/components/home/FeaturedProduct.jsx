@@ -11,6 +11,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useLoginModal } from "@/context/LoginModalContext";
 import SwiperCarousel from "../reusable/SwiperCarousel";
+import { useTranslation } from "react-i18next";
 
 const CARDS_TO_SHOW = 4;
 
@@ -21,6 +22,7 @@ export default function FeatureProduct() {
   const [direction, setDirection] = useState(0);
   const [wishlistIds, setWishlistIds] = useState([]);
   const { user } = useAuth();
+  const { t } = useTranslation();
 
   // Looping carousel logic
   const total = featuredProducts.length;
@@ -128,12 +130,9 @@ export default function FeatureProduct() {
       <div className="container mx-auto px-4 !p-0 overflow-x-hidden">
         {/* Title section centered */}
         <div className="hidden lg:flex flex-col items-center justify-center pt-10 mb-2 text-center w-full">
-          <Title title="Featured" subtitle={"Product"} />
+          <Title title={t("home.featured")} subtitle={t("home.products")} />
           <p className="text-sm md:text-lg text-muted-foreground max-w-2xl my-2.5">
-            "Unveil your skin's natural glow with our featured skincare
-            products.<br></br> Elevate
-            your beauty routine with our curated selection of top-rated
-            essentials."
+            {t("home.featuredProductsDescription")}
           </p>
         </div>
 
@@ -171,7 +170,7 @@ export default function FeatureProduct() {
           {/* View All Button bottom center */}
           <div className="flex justify-center mt-2 mb-4">
             <Link to="/products" className="text-[16px] flex items-center gap-2 md:text-[20px] font-medium text-accent bg-accent-foreground px-6 py-1.5 font-kaiseiHarunoUmi cursor-pointer hover:bg-accent-foreground/80">
-              View All <span className="inline-block items-center"><MoveRight /></span>
+              {t("common.viewAll")} <span className="inline-block items-center"><MoveRight /></span>
             </Link>
           </div>
         </div>
@@ -179,9 +178,9 @@ export default function FeatureProduct() {
         {/* Mobile Swiper (unchanged) */}
         <div className="lg:hidden">
           <div className="flex flex-col items-center justify-center pt-10 mb-4 text-center w-full">
-            <Title title="Featured" subtitle="Product" />
+            <Title title={t("home.featured")} subtitle={t("home.products")} />
             <p className="text-sm text-muted-foreground max-w-xl mt-2">
-              "Unveil your skin's natural glow with our featured skincare products. Elevate your beauty routine with our curated selection of top-rated essentials."
+              {t("home.featuredProductsDescription")}
             </p>
           </div>
 
@@ -214,6 +213,7 @@ export default function FeatureProduct() {
 function ProductCard({ product, isMobile = false, isWishlist = false, onWishlistChange }) {
   const [isHovered, setIsHovered] = useState(false);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const { t } = useTranslation();
 
   // Out of stock logic (same as ProductCard)
   const isOutOfStock = product?.quantity === 0 || product?.stock === 0 || product?.inventory?.quantity === 0;
@@ -243,17 +243,17 @@ function ProductCard({ product, isMobile = false, isWishlist = false, onWishlist
         }
       );
       if (response.status === 200 || response.status === 201) {
-        toast.success("Product added to cart!");
+        toast.success(t("home.addedToCart"));
         window.dispatchEvent(new Event('cartUpdated'));
       } else {
         throw new Error(`API returned status: ${response.status}`);
       }
     } catch (error) {
       if (error.response?.status === 401) {
-        toast.error("Please login again to continue");
+        toast.error(t("cart.sessionExpired"));
         openLoginModal();
       } else {
-        toast.error("Failed to add product to cart. Please try again.");
+        toast.error(t("home.addToCartFailed"));
       }
     } finally {
       setIsAddingToCart(false);
@@ -357,16 +357,16 @@ function ProductCard({ product, isMobile = false, isWishlist = false, onWishlist
         }
 
         window.dispatchEvent(new Event('wishlistUpdated'));
-        toast.success(newWishlistState ? "Added to wishlist" : "Removed from wishlist");
+        toast.success(newWishlistState ? t("wishlist.productAddedToWishlist") : t("wishlist.productRemoved"));
       } else {
         throw new Error(`API returned status: ${response.status}`);
       }
     } catch (error) {
       if (error.response?.status === 401) {
-        toast.error("Please login again to continue");
+        toast.error(t("wishlist.pleaseLoginAgain"));
         openLoginModal();
       } else {
-        toast.error(`Failed to ${!isInWishlist ? 'add to' : 'remove from'} wishlist. Please try again.`);
+        toast.error(t("wishlist.failedToRemoveProduct"));
       }
     } finally {
       setIsLoading(false);
@@ -419,7 +419,7 @@ function ProductCard({ product, isMobile = false, isWishlist = false, onWishlist
                 <div className="w-20 h-20 mx-auto mb-3 border-2 border-gray-300 border-dashed rounded-xl flex items-center justify-center transition-all duration-300 group-hover:border-[#cfa54b] group-hover:scale-110">
                   <span className="text-3xl">📷</span>
                 </div>
-                <p className="text-sm font-medium">No image available</p>
+                <p className="text-sm font-medium">{t("products.noImageAvailable")}</p>
               </div>
             </div>
           )}
@@ -435,17 +435,17 @@ function ProductCard({ product, isMobile = false, isWishlist = false, onWishlist
             {isAddingToCart ? (
               <>
                 <div className="w-5 h-5 border-3 border-white border-t-transparent rounded-full animate-spin" />
-                <span className="text-sm tracking-wide">Adding...</span>
+                <span className="text-sm tracking-wide">{t("common.loading")}</span>
               </>
             ) : isOutOfStock ? (
               <>
                 <ShoppingCart className="h-5 w-5 transition-transform duration-300 group-hover:rotate-12" />
-                <span className="text-sm tracking-wide">Out of Stock</span>
+                <span className="text-sm tracking-wide">{t("common.outOfStock")}</span>
               </>
             ) : (
               <>
                 <ShoppingCart className="h-5 w-5 transition-transform duration-300 group-hover:rotate-12" />
-                <span className="text-sm tracking-wide">Add to Cart</span>
+                <span className="text-sm tracking-wide">{t("common.addToCart")}</span>
               </>
             )}
           </button>
@@ -459,7 +459,7 @@ function ProductCard({ product, isMobile = false, isWishlist = false, onWishlist
             ? 'bg-white/95 border-red-300 opacity-100 scale-100'
             : 'bg-white/90 border-gray-200 opacity-0 group-hover:opacity-100 group-hover:scale-100 scale-75'
             } ${isLoading ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:shadow-2xl hover:scale-110 active:scale-95'}`}
-          aria-label={isInWishlist ? "Remove from wishlist" : "Add to wishlist"}
+          aria-label={isInWishlist ? t("common.removeFromWishlist") : t("common.addToWishlist")}
         >
           <Heart
             className={`h-5 w-5 transition-all duration-500 ${isInWishlist

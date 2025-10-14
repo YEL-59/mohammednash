@@ -6,8 +6,10 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { useState, useRef, useEffect } from "react";
 import { Camera, Upload, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 const PersonalInfo = ({ initialData }) => {
+  const { t } = useTranslation();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -112,13 +114,13 @@ const PersonalInfo = ({ initialData }) => {
     if (file) {
       // Validate file type
       if (!file.type.startsWith('image/')) {
-        toast.error("Please select a valid image file");
+        toast.error(t("profile.invalidImageFile"));
         return;
       }
 
       // Validate file size (5MB max)
       if (file.size > 5 * 1024 * 1024) {
-        toast.error("Image size should be less than 5MB");
+        toast.error(t("profile.imageSizeTooLarge"));
         return;
       }
 
@@ -139,7 +141,7 @@ const PersonalInfo = ({ initialData }) => {
 
   const onSubmit = async (data) => {
     if (!isDirty && !selectedPhoto) {
-      toast.info("No changes detected. Please modify at least one field or select a photo to update.");
+      toast.info(t("profile.noChangesDetected"));
       return;
     }
 
@@ -193,7 +195,7 @@ const PersonalInfo = ({ initialData }) => {
       const result = await response.json();
 
       if (response.ok) {
-        toast.success("Profile updated successfully!");
+        toast.success(t("profile.profileUpdated"));
         setSelectedPhoto(null);
 
         // Clear cache to force fresh data on next load
@@ -215,7 +217,7 @@ const PersonalInfo = ({ initialData }) => {
           }
         }));
       } else {
-        throw new Error(result.message || "Failed to update profile");
+        throw new Error(result.message || t("profile.failedToUpdateProfile"));
       }
     } catch (error) {
       toast.error(error.message);
@@ -240,11 +242,11 @@ const PersonalInfo = ({ initialData }) => {
       );
 
       if (response.ok) {
-        toast.success("Account deleted successfully!");
+        toast.success(t("profile.accountDeleted"));
         // Optionally redirect or clear user session
       } else {
         const result = await response.json();
-        throw new Error(result.message || "Failed to delete account");
+        throw new Error(result.message || t("profile.failedToDeleteAccount"));
       }
     } catch (error) {
       toast.error(error.message);
@@ -259,7 +261,7 @@ const PersonalInfo = ({ initialData }) => {
       <div className="bg-[#FAF6ED] px-[30px] py-7 font-inter flex items-center justify-center min-h-[400px]">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-heading text-lg">Loading profile...</p>
+          <p className="text-heading text-lg">{t("profile.loadingProfile")}</p>
         </div>
       </div>
     );
@@ -269,7 +271,7 @@ const PersonalInfo = ({ initialData }) => {
     <div className="bg-[#FAF6ED] px-[30px] py-7 font-inter">
       {/* Profile Photo Section */}
       <div className="mb-8">
-        <h3 className="text-[22px] text-heading font-medium mb-4">Profile Photo</h3>
+        <h3 className="text-[22px] text-heading font-medium mb-4">{t("profile.profilePhoto")}</h3>
         <div className="flex flex-col sm:flex-row items-center gap-6">
           {/* Photo Display */}
           <div className="relative">
@@ -312,11 +314,11 @@ const PersonalInfo = ({ initialData }) => {
             >
               <Upload className="w-4 h-4 text-gray-500" />
               <span className="text-gray-600 text-sm">
-                {selectedPhoto ? selectedPhoto.name : "Choose Photo"}
+                {selectedPhoto ? selectedPhoto.name : t("profile.choosePhoto")}
               </span>
             </label>
             <p className="text-xs text-gray-500 mb-3">
-              Max 5MB. JPG, PNG, GIF
+              {t("profile.maxFileSize")}
             </p>
           </div>
         </div>
@@ -327,17 +329,17 @@ const PersonalInfo = ({ initialData }) => {
           {/* First Name */}
           <div>
             <label htmlFor="first_name" className="text-[22px] text-heading font-medium">
-              First Name
+              {t("profile.firstName")}
             </label>
             <Input
               id="first_name"
               {...register("first_name", {
-                required: "First name is required",
-                minLength: { value: 2, message: "First name must be at least 2 characters" },
-                pattern: { value: /^[a-zA-Z\s]+$/, message: "First name can only contain letters and spaces" }
+                required: t("profile.firstNameRequired"),
+                minLength: { value: 2, message: t("profile.firstNameMinLength") },
+                pattern: { value: /^[a-zA-Z\s]+$/, message: t("profile.firstNamePattern") }
               })}
               className="w-full !text-[24.008px] mt-3 bg-white h-[75px] placeholder:text-[24.008px]"
-              placeholder="Enter first name"
+              placeholder={t("profile.enterFirstName")}
             />
             {errors.first_name && (
               <p className="text-red-500 text-sm mt-1">{errors.first_name.message}</p>
@@ -347,17 +349,17 @@ const PersonalInfo = ({ initialData }) => {
           {/* Last Name */}
           <div>
             <label htmlFor="last_name" className="text-[22px] text-heading font-medium">
-              Last Name
+              {t("profile.lastName")}
             </label>
             <Input
               id="last_name"
               {...register("last_name", {
-                required: "Last name is required",
-                minLength: { value: 2, message: "Last name must be at least 2 characters" },
-                pattern: { value: /^[a-zA-Z\s]+$/, message: "Last name can only contain letters and spaces" }
+                required: t("profile.lastNameRequired"),
+                minLength: { value: 2, message: t("profile.lastNameMinLength") },
+                pattern: { value: /^[a-zA-Z\s]+$/, message: t("profile.lastNamePattern") }
               })}
               className="w-full !text-[24.008px] mt-3 bg-white h-[75px] placeholder:text-[24.008px]"
-              placeholder="Enter last name"
+              placeholder={t("profile.enterLastName")}
             />
             {errors.last_name && (
               <p className="text-red-500 text-sm mt-1">{errors.last_name.message}</p>
@@ -367,20 +369,20 @@ const PersonalInfo = ({ initialData }) => {
           {/* Email */}
           <div>
             <label htmlFor="email" className="text-[22px] text-heading font-medium">
-              Email Address
+              {t("profile.emailAddress")}
             </label>
             <Input
               id="email"
               type="email"
               {...register("email", {
-                required: "Email is required",
+                required: t("profile.emailRequired"),
                 pattern: {
                   value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
-                  message: "Invalid email address",
+                  message: t("profile.invalidEmail"),
                 },
               })}
               className="w-full !text-[24.008px] mt-3 bg-white h-[75px] placeholder:text-[24.008px]"
-              placeholder="Enter email"
+              placeholder={t("profile.enterEmail")}
             />
             {errors.email && (
               <p className="text-red-500 text-sm mt-1">{errors.email.message}</p>
@@ -390,20 +392,20 @@ const PersonalInfo = ({ initialData }) => {
           {/* Phone */}
           <div>
             <label htmlFor="phone" className="text-[22px] text-heading font-medium">
-              Phone Number
+              {t("profile.phoneNumber")}
             </label>
             <Input
               id="phone"
               type="tel"
               {...register("phone", {
-                required: "Phone number is required",
+                required: t("profile.phoneRequired"),
                 pattern: {
                   value: /^(\+965)?[569]\d{7}$/,
-                  message: "Invalid phone number. Kuwait format: +965XXXXXXXX or 5XXXXXXXX",
+                  message: t("profile.invalidPhone"),
                 },
               })}
               className="w-full !text-[24.008px] mt-3 bg-white h-[75px] placeholder:text-[24.008px]"
-              placeholder="e.g. +96551234567 or 51234567"
+              placeholder={t("profile.phonePlaceholder")}
             />
             {errors.phone && (
               <p className="text-red-500 text-sm mt-1">{errors.phone.message}</p>
@@ -413,16 +415,16 @@ const PersonalInfo = ({ initialData }) => {
           {/* Address */}
           <div>
             <label htmlFor="address" className="text-[22px] text-heading font-medium">
-              Address
+              {t("profile.address")}
             </label>
             <Input
               id="address"
               {...register("address", {
-                required: "Address is required",
-                minLength: { value: 5, message: "Address must be at least 5 characters" }
+                required: t("profile.addressRequired"),
+                minLength: { value: 5, message: t("profile.addressMinLength") }
               })}
               className="w-full !text-[24.008px] mt-3 bg-white h-[75px] placeholder:text-[24.008px]"
-              placeholder="Enter address"
+              placeholder={t("profile.enterAddress")}
             />
             {errors.address && (
               <p className="text-red-500 text-sm mt-1">{errors.address.message}</p>
@@ -432,16 +434,16 @@ const PersonalInfo = ({ initialData }) => {
           {/* Town/City */}
           <div>
             <label htmlFor="town" className="text-[22px] text-heading font-medium">
-              Town/City
+              {t("profile.townCity")}
             </label>
             <Input
               id="town"
               {...register("town", {
-                required: "Town/City is required",
-                minLength: { value: 3, message: "Town/City must be at least 3 characters" }
+                required: t("profile.townRequired"),
+                minLength: { value: 3, message: t("profile.townMinLength") }
               })}
               className="w-full !text-[24.008px] mt-3 bg-white h-[75px] placeholder:text-[24.008px]"
-              placeholder="Enter town/city"
+              placeholder={t("profile.enterTownCity")}
             />
             {errors.town && (
               <p className="text-red-500 text-sm mt-1">{errors.town.message}</p>
@@ -455,7 +457,7 @@ const PersonalInfo = ({ initialData }) => {
             disabled={isSubmitting}
             className="flex-1 bg-black hover:bg-gray-800 text-white py-3 text-[22px] font-medium h-[75px]"
           >
-            {isSubmitting ? "Updating..." : "Update Account"}
+            {isSubmitting ? t("profile.updating") : t("profile.updateAccount")}
           </Button>
           <Button
             type="button"
@@ -463,7 +465,7 @@ const PersonalInfo = ({ initialData }) => {
             variant="outline"
             className="flex-1 border-2 border-heading bg-white hover:bg-gray-50 text-heading py-3 text-[22px] font-medium h-[75px]"
           >
-            {isDeleting ? "Deleting..." : "Delete Account"}
+            {isDeleting ? t("profile.deleting") : t("profile.deleteAccount")}
           </Button>
         </div>
       </form>
@@ -472,8 +474,8 @@ const PersonalInfo = ({ initialData }) => {
       {showDeleteModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 bg-opacity-50">
           <div className="bg-white p-6 rounded-lg shadow-lg max-w-md w-full mx-4">
-            <h2 className="text-xl font-semibold text-heading mb-4">Delete Account</h2>
-            <p className="text-gray-700 mb-6">Are you sure you want to delete your account? This action cannot be undone.</p>
+            <h2 className="text-xl font-semibold text-heading mb-4">{t("profile.deleteAccountTitle")}</h2>
+            <p className="text-gray-700 mb-6">{t("profile.deleteAccountConfirm")}</p>
             <div className="flex gap-4">
               <Button
                 onClick={() => setShowDeleteModal(false)}
@@ -481,7 +483,7 @@ const PersonalInfo = ({ initialData }) => {
                 className="flex-1"
                 disabled={isDeleting}
               >
-                No, Cancel
+                {t("profile.cancelDelete")}
               </Button>
               <Button
                 onClick={async () => {
@@ -491,7 +493,7 @@ const PersonalInfo = ({ initialData }) => {
                 className="flex-1 bg-red-600 hover:bg-red-700 text-white"
                 disabled={isDeleting}
               >
-                {isDeleting ? "Deleting..." : "Yes, Delete"}
+                {isDeleting ? t("profile.deleting") : t("profile.confirmDelete")}
               </Button>
             </div>
           </div>

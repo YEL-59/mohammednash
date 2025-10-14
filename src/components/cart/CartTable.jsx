@@ -9,8 +9,10 @@ import axios from "axios"
 import { useAuth } from "@/context/AuthContext"
 import { useLoginModal } from "@/context/LoginModalContext"
 import Loader from "../reusable/Loader"
+import { useTranslation } from "react-i18next"
 
 const CartTable = ({ onProductSelect }) => {
+  const { t } = useTranslation();
   const [cartItems, setCartItems] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
@@ -111,7 +113,7 @@ const CartTable = ({ onProductSelect }) => {
       const token = getAuthToken()
 
       if (!token) {
-        toast.error("Please login to view your cart")
+        toast.error(t("cart.pleaseLogin", "Please login to view your cart"))
         setCartItems([])
         return
       }
@@ -134,9 +136,9 @@ const CartTable = ({ onProductSelect }) => {
     } catch (error) {
       console.error('Error loading cart data:', error)
       if (error.response?.status === 401) {
-        toast.error("Session expired. Please login again.")
+        toast.error(t("cart.sessionExpired", "Session expired. Please login again."))
       } else {
-        toast.error('Failed to load cart data')
+        toast.error(t("cart.failedToLoad", "Failed to load cart data"))
       }
       setCartItems([])
     } finally {
@@ -155,7 +157,7 @@ const CartTable = ({ onProductSelect }) => {
         return { ...item, quantity: newQuantity }
       })
     );
-    toast.success('Quantity updated successfully');
+    toast.success(t("cart.quantityUpdated", "Quantity updated successfully"));
   }
 
   const removeItem = async (cartItemId) => {
@@ -163,7 +165,7 @@ const CartTable = ({ onProductSelect }) => {
     try {
       const token = getAuthToken()
       if (!token) {
-        toast.error("Please login to remove items")
+        toast.error(t("cart.pleaseLoginRemove", "Please login to remove items"))
         return
       }
 
@@ -188,7 +190,7 @@ const CartTable = ({ onProductSelect }) => {
         if (itemToDelete?.product?.id) {
           clearStoredQuantity(itemToDelete.product.id)
         }
-        toast.success('Item removed from cart')
+        toast.success(t("cart.itemRemoved", "Item removed from cart"))
         setShowDeleteModal(false)
         setItemToDelete(null)
 
@@ -197,16 +199,16 @@ const CartTable = ({ onProductSelect }) => {
           window.dispatchEvent(new Event('cartUpdated'))
         }, 100)
       } else {
-        toast.error(response.data.message || 'Failed to remove item')
+        toast.error(response.data.message || t("cart.failedToRemove", "Failed to remove item"))
       }
     } catch (error) {
       console.error('Error removing item:', error)
       if (error.response?.status === 401) {
-        toast.error("Session expired. Please login again.")
+        toast.error(t("cart.sessionExpired", "Session expired. Please login again."))
       } else if (error.response?.data?.message) {
         toast.error(error.response.data.message)
       } else {
-        toast.error('Failed to remove item')
+        toast.error(t("cart.failedToRemove", "Failed to remove item"))
       }
     }
   }
@@ -261,12 +263,12 @@ const CartTable = ({ onProductSelect }) => {
 
   const handleCheckout = () => {
     if (cartItems.length === 0) {
-      toast.error('Your cart is empty')
+      toast.error(t("cart.cartEmpty", "Your cart is empty"))
       return
     }
 
     if (!user) {
-      toast.error('Please login to proceed to checkout')
+      toast.error(t("cart.pleaseLoginCheckout", "Please login to proceed to checkout"))
       return
     }
 
@@ -300,9 +302,9 @@ const CartTable = ({ onProductSelect }) => {
             </div>
           </div>
           <div className="space-y-4">
-            <h2 className="text-3xl font-bold text-gray-800">Please Login</h2>
+            <h2 className="text-3xl font-bold text-gray-800">{t("cart.pleaseLoginTitle", "Please Login")}</h2>
             <p className="text-gray-600 text-lg">
-              You need to be logged in to view your cart.
+              {t("cart.loginRequired", "You need to be logged in to view your cart.")}
             </p>
           </div>
           <div className="mt-8">
@@ -310,7 +312,7 @@ const CartTable = ({ onProductSelect }) => {
               onClick={openLoginModal}
               className="inline-flex items-center gap-2 bg-gradient-to-r from-gray-900 to-gray-700 hover:from-gray-800 hover:to-gray-800 text-white px-8 py-4 rounded-full font-semibold text-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 group"
             >
-              Login to Continue
+              {t("cart.loginToContinue", "Login to Continue")}
               <span className="ml-1 group-hover:translate-x-1 transition-transform duration-300">→</span>
             </button>
           </div>
@@ -342,10 +344,10 @@ const CartTable = ({ onProductSelect }) => {
           {/* Animated Text */}
           <div className="space-y-4">
             <h2 className="text-3xl font-bold text-gray-800 animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
-              Your cart is empty
+              {t("cart.cartEmptyTitle", "Your cart is empty")}
             </h2>
             <p className="text-gray-600 text-lg animate-fade-in-up" style={{ animationDelay: '0.4s' }}>
-              Looks like you haven't added anything to your cart yet.
+              {t("cart.cartEmptyMessage", "Looks like you haven't added anything to your cart yet.")}
             </p>
           </div>
 
@@ -356,7 +358,7 @@ const CartTable = ({ onProductSelect }) => {
               className="inline-flex items-center gap-2 bg-gradient-to-r from-gray-900 to-gray-700 hover:from-gray-800 hover:to-gray-800 text-white px-8 py-4 rounded-full font-semibold text-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 group"
             >
               <ShoppingCart className="w-5 h-5 group-hover:animate-bounce" />
-              Start Shopping
+              {t("cart.startShopping", "Start Shopping")}
               <span className="ml-1 group-hover:translate-x-1 transition-transform duration-300">→</span>
             </Link>
           </div>
@@ -412,12 +414,12 @@ const CartTable = ({ onProductSelect }) => {
               <table className="min-w-full table-auto border-collapse">
                 <thead>
                   <tr className="border-b border-gray-200 font-inter text-heading text-base">
-                    <th className="text-center py-3 pl-3 md:pl-6 w-24 md:w-32">Image</th>
-                    <th className="text-left py-3 px-2 md:px-6">Product Name</th>
-                    <th className="text-left py-3 px-2 md:px-6 w-24 md:w-32">Price</th>
-                    <th className="text-center py-3 px-2 md:px-6 w-32">Quantity</th>
-                    <th className="text-center py-3 px-2 md:px-6 w-24 md:w-32">Total</th>
-                    <th className="text-center py-3 px-2 md:px-6 w-20 md:w-28">Action</th>
+                    <th className="text-center py-3 pl-3 md:pl-6 w-24 md:w-32">{t("cart.image", "Image")}</th>
+                    <th className="text-left py-3 px-2 md:px-6">{t("cart.productName", "Product Name")}</th>
+                    <th className="text-left py-3 px-2 md:px-6 w-24 md:w-32">{t("cart.price", "Price")}</th>
+                    <th className="text-center py-3 px-2 md:px-6 w-32">{t("cart.quantity", "Quantity")}</th>
+                    <th className="text-center py-3 px-2 md:px-6 w-24 md:w-32">{t("cart.total", "Total")}</th>
+                    <th className="text-center py-3 px-2 md:px-6 w-20 md:w-28">{t("cart.action", "Action")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -551,28 +553,28 @@ const CartTable = ({ onProductSelect }) => {
         <div className="mt-8 max-w-md md:max-w-lg lg:max-w-xl ml-auto shadow-md border">
           <div className="bg-white rounded-md">
             <div className="bg-white p-6 font-inter ">
-              <h2 className="text-2xl md:text-3xl font-medium text-heading mb-6 text-center">Order Summary</h2>
+              <h2 className="text-2xl md:text-3xl font-medium text-heading mb-6 text-center">{t("cart.orderSummary", "Order Summary")}</h2>
 
               <div className="space-y-4 mb-6 text-base md:text-lg">
                 <div className="flex justify-between items-center">
-                  <span className="text-heading">Price</span>
+                  <span className="text-heading">{t("cart.priceLabel", "Price")}</span>
                   <span className="font-medium">KWD {subtotal.toFixed(2)}</span>
                 </div>
 
                 <div className="flex justify-between items-center">
-                  <span className="text-heading">Delivery Charge</span>
+                  <span className="text-heading">{t("cart.deliveryCharge", "Delivery Charge")}</span>
                   <span className="font-medium">KWD {deliveryCharge.toFixed(2)}</span>
                 </div>
 
                 <div className="flex justify-between items-center">
-                  <span className="text-heading">Subtotal</span>
+                  <span className="text-heading">{t("cart.subtotal", "Subtotal")}</span>
                   <span className="font-medium">KWD {subtotal.toFixed(2)}</span>
                 </div>
 
                 <hr className="border-gray-200" />
 
                 <div className="flex justify-between items-center text-lg md:text-xl">
-                  <span className="font-medium">Total</span>
+                  <span className="font-medium">{t("cart.total", "Total")}</span>
                   <span className="font-bold">KWD {total.toFixed(2)}</span>
                 </div>
               </div>
@@ -582,7 +584,7 @@ const CartTable = ({ onProductSelect }) => {
                   className="w-full bg-black hover:bg-gray-800 text-white py-4 text-lg font-medium rounded"
                   onClick={handleCheckout}
                 >
-                  Checkout
+                  {t("cart.checkout", "Checkout")}
                 </Button>
               </div>
             </div>
@@ -595,7 +597,7 @@ const CartTable = ({ onProductSelect }) => {
         <div className="fixed inset-0 bg-white/90 bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4 shadow-xl">
             <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-semibold text-heading">Confirm Delete</h3>
+              <h3 className="text-lg font-semibold text-heading">{t("cart.confirmDelete", "Confirm Delete")}</h3>
               <Button
                 variant="ghost"
                 size="sm"
@@ -608,7 +610,7 @@ const CartTable = ({ onProductSelect }) => {
 
             <div className="mb-6">
               <p className="text-gray-600 mb-4">
-                Are you sure you want to remove this item from your cart?
+                {t("cart.confirmDeleteMessage", "Are you sure you want to remove this item from your cart?")}
               </p>
 
               {itemToDelete && (
@@ -634,13 +636,13 @@ const CartTable = ({ onProductSelect }) => {
                 onClick={handleCancelDelete}
                 className="flex-1 border-gray-300 text-gray-700 hover:bg-gray-50"
               >
-                Cancel
+                {t("cart.cancel", "Cancel")}
               </Button>
               <Button
                 onClick={handleConfirmDelete}
                 className="flex-1 bg-red-500 hover:bg-red-600 text-white"
               >
-                Yes, Remove
+                {t("cart.yesRemove", "Yes, Remove")}
               </Button>
             </div>
           </div>

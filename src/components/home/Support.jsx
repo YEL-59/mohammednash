@@ -1,5 +1,9 @@
 
+
+import { useTranslation } from "react-i18next";
+
 const Support = () => {
+  const { t } = useTranslation();
   return (
     <div className="bg-heading py-20 mb-20">
       <div className="container mx-auto">
@@ -12,19 +16,19 @@ const Support = () => {
             />
 
             <h3 className="text-white text-[26px] font-inter uppercase font-bold bg-primary px-[14px] py-2">
-              Free shipping
+              {t("home.supportFreeShippingTitle")}
             </h3>
             <p className="text-white text-[18px] font-inter">
-              Enjoy free shipping on all order - Over 20 KD
+              {t("home.supportFreeShippingDesc")}
             </p>
           </div>
           <div className="flex flex-col items-center gap-[14px] md:w-[387px] text-center">
             <img src="/support.svg" alt="support" className="w-[100px] h-[100px]" />
             <h3 className="text-white text-[26px] font-inter uppercase font-bold bg-primary px-[14px] py-2">
-              24/7 SUPPORT
+              {t("home.support247Title")}
             </h3>
             <p className="text-white text-[18px] font-inter tracking-[0.18px]">
-              Our team is available 24/7 to help with any questions or concerns.
+              {t("home.support247Desc")}
             </p>
           </div>
         </div>

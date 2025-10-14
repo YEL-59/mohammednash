@@ -8,8 +8,10 @@ import { Search, X } from "lucide-react";
 import { useState, useMemo, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
 import axios from "axios";
+import { useTranslation } from "react-i18next";
 
 const AllProducts = () => {
+  const { t } = useTranslation();
   const { data: allProducts, loading, error } = useFetch("/get-all-products");
   const [searchTerm, setSearchTerm] = useState("");
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -165,8 +167,8 @@ const AllProducts = () => {
     return (
       <div className="mt-[120px]">
         <div className="container">
-          <Title title="All" subtitle={"Products"} />
-          <Loader message="Loading products..." size="lg" />
+          <Title title={t("products.allProductsTitle")} subtitle={t("products.allProductsSubtitle")} />
+          <Loader message={t("common.loading")} size="lg" />
         </div>
       </div>
     );
@@ -177,9 +179,9 @@ const AllProducts = () => {
     return (
       <div className="mt-[120px]">
         <div className="container">
-          <Title title="All" subtitle={"Products"} />
+          <Title title={t("products.allProductsTitle")} subtitle={t("products.allProductsSubtitle")} />
           <div className="text-center py-12">
-            <div className="text-red-500 text-xl font-semibold mb-2">Error loading products</div>
+            <div className="text-red-500 text-xl font-semibold mb-2">{t("errors.somethingWentWrong")}</div>
             <p className="text-gray-600">{error}</p>
           </div>
         </div>
@@ -190,13 +192,13 @@ const AllProducts = () => {
   return (
     <div className="mt-[120px] ">
       <div className="container">
-        <Title title="All" subtitle={"Products"} />
+        <Title title={t("products.allProductsTitle")} subtitle={t("products.allProductsSubtitle")} />
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-[16px] mt-[40px]">
           <div className="relative w-full order-1 md:order-2">
             <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
             <Input
               type="text"
-              placeholder="Search products..."
+              placeholder={t("common.searchPlaceholder")}
               value={searchTerm}
               onChange={handleSearchChange}
               onFocus={() => setShowSuggestions(searchTerm.length > 0)}
@@ -239,7 +241,7 @@ const AllProducts = () => {
         {/* Search results info */}
         {searchTerm && (
           <div className="mt-4 text-gray-600">
-            Found {filteredProducts.length} product{filteredProducts.length !== 1 ? 's' : ''} for "{searchTerm}"
+            {t("products.searchResults", { count: filteredProducts.length, searchTerm })}
           </div>
         )}
 
@@ -260,8 +262,8 @@ const AllProducts = () => {
             <div className="text-gray-400 text-6xl mb-4">
               <Search className="inline-block w-16 h-16 animate-pulse" />
             </div>
-            <h3 className="text-xl font-semibold text-gray-700 mb-2">No products found</h3>
-            <p className="text-gray-500">Try adjusting your search terms or browse all products</p>
+            <h3 className="text-xl font-semibold text-gray-700 mb-2">{t("products.noProducts")}</h3>
+            <p className="text-gray-500">{t("products.tryAdjustingSearch")}</p>
           </div>
         )}
 
@@ -273,7 +275,7 @@ const AllProducts = () => {
               disabled={currentPage === 1}
               className="bg-white text-heading border px-[30px] py-[21px] rounded-none text-[16px] leading-[24px] font-lato disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              PREV
+              {t("common.prev")}
             </Button>
 
             <div className="flex items-center gap-x-[16px]">
@@ -298,7 +300,7 @@ const AllProducts = () => {
               disabled={currentPage === totalPages}
               className="text-white bg-heading border px-[30px] py-[21px] rounded-none text-[16px] leading-[24px] font-lato disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              NEXT
+              {t("common.next")}
             </Button>
           </div>
         )}

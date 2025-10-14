@@ -5,8 +5,10 @@ import { Button } from "../ui/button";
 import { DialogTitle } from "../ui/dialog";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
+import { useTranslation } from "react-i18next";
 
 const ForgotPassword = () => {
+  const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
   const [password, setPassword] = useState("");
@@ -34,14 +36,14 @@ const ForgotPassword = () => {
       console.log(data);
 
       if (response.ok) {
-        setMessage("OTP sent successfully! Please check your email.");
+        setMessage(t("auth.otpSentSuccessfully"));
         setStep(2);
       } else {
-        setMessage(data.error || "Failed to send OTP");
+        setMessage(data.error || t("auth.failedToSendOtp"));
       }
     } catch (error) {
       console.error('Error sending OTP:', error);
-      setMessage("An error occurred while sending OTP");
+      setMessage(t("auth.errorSendingOtp"));
     } finally {
       setLoading(false);
     }
@@ -66,15 +68,15 @@ const ForgotPassword = () => {
       console.log(data);
 
       if (response.ok && data.status) {
-        setMessage("OTP verified successfully!");
+        setMessage(t("auth.otpVerifiedSuccessfully"));
         setResetToken(data.data.reset_token);
         setStep(3);
       } else {
-        setMessage(data.message || "Failed to verify OTP");
+        setMessage(data.message || t("auth.failedToVerifyOtp"));
       }
     } catch (error) {
       console.error('Error verifying OTP:', error);
-      setMessage("An error occurred while verifying OTP");
+      setMessage(t("auth.errorVerifyingOtp"));
     } finally {
       setLoading(false);
     }
@@ -86,7 +88,7 @@ const ForgotPassword = () => {
     setMessage("");
 
     if (password !== passwordConfirmation) {
-      setMessage("Passwords do not match");
+      setMessage(t("auth.passwordsDoNotMatch"));
       setLoading(false);
       return;
     }
@@ -109,11 +111,11 @@ const ForgotPassword = () => {
       if (response.ok) {
         setStep(4); // Show success state
       } else {
-        setMessage(data.message || "Failed to reset password");
+        setMessage(data.message || t("auth.failedToResetPassword"));
       }
     } catch (error) {
       console.error('Error resetting password:', error);
-      setMessage("An error occurred while resetting password");
+      setMessage(t("auth.errorResettingPassword"));
     } finally {
       setLoading(false);
     }
@@ -125,10 +127,10 @@ const ForgotPassword = () => {
       <DialogTitle asChild>
         <div className="text-center">
           <h1 className="text-heading text-[40px] font-prata">
-            Forgot Password
+            {t("auth.forgotPassword")}
           </h1>
           <p className="text-heading text-[18px] font-lato mt-[11px] font-normal">
-            Enter your registered email address. We'll send you a code to reset your password.
+            {t("auth.forgotPasswordDescription")}
           </p>
         </div>
       </DialogTitle>
@@ -136,7 +138,7 @@ const ForgotPassword = () => {
       <div className="grid gap-4 mt-8">
         <div className="grid gap-3">
           <Label className="text-secondary leading-[25.2px] text-[18px] font-lato font-normal">
-            Email Address
+            {t("auth.email")}
           </Label>
           <Input
             type="email"
@@ -144,7 +146,7 @@ const ForgotPassword = () => {
             name="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="alexa.johnson@example.com"
+            placeholder={t("auth.emailPlaceholder")}
             className={"h-[45px] rounded-none"}
             required
           />
@@ -163,7 +165,7 @@ const ForgotPassword = () => {
         disabled={loading}
         className="w-full h-[55px] text-[white] font-lato font-normal text-[21.33px] uppercase rounded-none mt-8 disabled:opacity-50 disabled:cursor-not-allowed"
       >
-        {loading ? "Sending..." : "Send OTP"}
+        {loading ? t("auth.sending") : t("auth.sendOtp")}
       </Button>
     </form>
   );
@@ -172,16 +174,16 @@ const ForgotPassword = () => {
     <form onSubmit={handleVerifyOtp}>
       <DialogTitle>
         <div className="text-center">
-          <h1 className="text-heading text-[40px] font-prata">Verify OTP</h1>
+          <h1 className="text-heading text-[40px] font-prata">{t("auth.verifyOtp")}</h1>
           <p className="text-heading text-[18px] font-lato mt-[11px] font-normal">
-            Enter the OTP sent to your email address.
+            {t("auth.verifyOtpDescription")}
           </p>
         </div>
       </DialogTitle>
       <div className="grid gap-4 mt-8">
         <div className="grid gap-3">
           <Label className="text-secondary leading-[25.2px] text-[18px] font-lato font-normal">
-            OTP Code
+            {t("auth.otpCode")}
           </Label>
           <Input
             type="text"
@@ -189,7 +191,7 @@ const ForgotPassword = () => {
             name="otp"
             value={otp}
             onChange={(e) => setOtp(e.target.value)}
-            placeholder="Enter OTP"
+            placeholder={t("auth.enterOtp")}
             className={"h-[45px] rounded-none"}
             required
           />
@@ -209,14 +211,14 @@ const ForgotPassword = () => {
           onClick={() => setStep(1)}
           className="flex-1 h-[55px] text-[white] font-lato font-normal text-[21.33px] uppercase rounded-none disabled:opacity-50 disabled:cursor-not-allowed bg-gray-500 hover:bg-gray-600"
         >
-          Back
+          {t("common.back")}
         </Button>
         <Button
           type="submit"
           disabled={loading}
           className="flex-1 h-[55px] text-[white] font-lato font-normal text-[21.33px] uppercase rounded-none disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {loading ? "Verifying..." : "Verify OTP"}
+          {loading ? t("auth.verifying") : t("auth.verifyOtp")}
         </Button>
       </div>
     </form>
@@ -226,16 +228,16 @@ const ForgotPassword = () => {
     <form onSubmit={handleResetPassword}>
       <DialogTitle>
         <div className="text-center">
-          <h1 className="text-heading text-[40px] font-prata">Reset Password</h1>
+          <h1 className="text-heading text-[40px] font-prata">{t("auth.resetPassword")}</h1>
           <p className="text-heading text-[18px] font-lato mt-[11px] font-normal">
-            Enter your new password.
+            {t("auth.resetPasswordDescription")}
           </p>
         </div>
       </DialogTitle>
       <div className="grid gap-4 mt-8">
         <div className="grid gap-3">
           <Label className="text-secondary leading-[25.2px] text-[18px] font-lato font-normal">
-            New Password
+            {t("auth.newPassword")}
           </Label>
           <Input
             type="password"
@@ -243,14 +245,14 @@ const ForgotPassword = () => {
             name="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Enter new password"
+            placeholder={t("auth.enterNewPassword")}
             className={"h-[45px] rounded-none"}
             required
           />
         </div>
         <div className="grid gap-3">
           <Label className="text-secondary leading-[25.2px] text-[18px] font-lato font-normal">
-            Confirm Password
+            {t("auth.confirmPassword")}
           </Label>
           <Input
             type="password"
@@ -258,7 +260,7 @@ const ForgotPassword = () => {
             name="password_confirmation"
             value={passwordConfirmation}
             onChange={(e) => setPasswordConfirmation(e.target.value)}
-            placeholder="Confirm new password"
+            placeholder={t("auth.confirmNewPassword")}
             className={"h-[45px] rounded-none"}
             required
           />
@@ -278,14 +280,14 @@ const ForgotPassword = () => {
           onClick={() => setStep(2)}
           className="flex-1 h-[55px] text-[white] font-lato font-normal text-[21.33px] uppercase rounded-none disabled:opacity-50 disabled:cursor-not-allowed bg-gray-500 hover:bg-gray-600"
         >
-          Back
+          {t("common.back")}
         </Button>
         <Button
           type="submit"
           disabled={loading}
           className="flex-1 h-[55px] text-[white] font-lato font-normal text-[21.33px] uppercase rounded-none disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {loading ? "Resetting..." : "Reset Password"}
+          {loading ? t("auth.resetting") : t("auth.resetPassword")}
         </Button>
       </div>
     </form>
@@ -323,14 +325,12 @@ const ForgotPassword = () => {
 
       {/* Success Heading */}
       <h1 className="text-heading text-[40px] font-prata mb-4">
-        Password Update
-        <br />
-        Successfully
+        {t("auth.passwordUpdateSuccess")}
       </h1>
 
       {/* Confirmation Message */}
       <p className="text-heading text-[18px] font-lato mb-8 font-normal">
-        Your password has been updated successfully
+        {t("auth.passwordUpdatedMessage")}
       </p>
 
     </div>

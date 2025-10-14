@@ -1,5 +1,8 @@
 
+import { useTranslation } from "react-i18next";
+
 const SuccessModal = ({ isOpen, onClose, onHomeClick, onProfileClick }) => {
+  const { t } = useTranslation();
   if (!isOpen) return null;
 
   return (
@@ -53,28 +56,28 @@ const SuccessModal = ({ isOpen, onClose, onHomeClick, onProfileClick }) => {
             {/* Success Text */}
             <div className="text-center mb-2">
               <h3 className="text-2xl font-bold text-gray-900 mb-2">
-                Order Successful!
+                {t("checkout.orderSuccessful")}
               </h3>
               <p className="text-gray-600 mb-1">
-                Your order has been placed successfully
+                {t("checkout.orderPlacedSuccessfully")}
               </p>
-              
+
             </div>
           </div>
 
           {/* Order Summary */}
           <div className="bg-gray-50 mx-6 rounded-lg p-4 mb-6">
             <div className="flex justify-between items-center text-sm">
-              <span className="text-gray-600">Estimated Delivery</span>
-              <span className="font-semibold text-gray-900">3-5 Business Days</span>
+              <span className="text-gray-600">{t("checkout.estimatedDelivery")}</span>
+              <span className="font-semibold text-gray-900">{t("checkout.estimatedDeliveryTime")}</span>
             </div>
             <div className="flex justify-between items-center text-sm mt-2">
-              <span className="text-gray-600">Payment Status</span>
+              <span className="text-gray-600">{t("checkout.paymentStatus")}</span>
               <span className="font-semibold text-green-600 flex items-center">
                 <svg className="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
                   <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                 </svg>
-                Not paid
+                {t("checkout.paymentStatusValue")}
               </span>
             </div>
           </div>
@@ -85,14 +88,14 @@ const SuccessModal = ({ isOpen, onClose, onHomeClick, onProfileClick }) => {
               onClick={onHomeClick}
               className="flex-1 py-3 px-4 border border-gray-300 rounded-xl text-gray-700 font-semibold hover:bg-gray-50 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-gray-300 focus:ring-offset-2"
             >
-              Back to Home
+              {t("checkout.backToHome")}
             </button>
             <button
               onClick={onProfileClick}
               className="flex-1 py-3 px-4 bg-[#CFA54B]  text-white rounded-xl font-semibold hover:bg-primary/90
                transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[#CFA54B] focus:ring-offset-2 shadow-sm"
             >
-              View Profile
+              {t("checkout.viewProfile")}
             </button>
           </div>
 
@@ -102,7 +105,7 @@ const SuccessModal = ({ isOpen, onClose, onHomeClick, onProfileClick }) => {
               onClick={onClose}
               className="text-sm text-[#CFA54B] font-medium hover:bg-primary/90 transition-colors duration-200 focus:outline-none focus:underline"
             >
-              Continue Shopping
+              {t("checkout.continueShopping")}
             </button>
           </div>
         </div>

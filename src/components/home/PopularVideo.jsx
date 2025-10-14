@@ -6,8 +6,10 @@ import HeroVideoDialog from "../magicui/hero-video-dialog";
 import useFetch from "@/hooks/use-fetch";
 import { Link } from "react-router-dom";
 import { MoveRight } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 const PopularVideo = () => {
+  const { t } = useTranslation();
   const { data: videos, loading, error } = useFetch("/get-popular-video");
   const marqueeRef = useRef(null);
   const containerRef = useRef(null);
@@ -131,9 +133,9 @@ const PopularVideo = () => {
     return (
       <>
         <div className="container flex flex-col items-center justify-center text-center">
-          <Title title="Popular" subtitle={"Videos"} />
+          <Title title={t("home.popularVideos")} subtitle={t("home.videosSubtitle", "Videos")} />
           <p className="text-sm md:text-base text-gray-500 max-w-2xl mt-2">
-            Watch our popular videos for the best skincare tips and tutorials. Discover expert advice and beauty secrets to perfect your routine.
+            {t("home.videosDescription", "Watch our popular videos for the best skincare tips and tutorials. Discover expert advice and beauty secrets to perfect your routine.")}
           </p>
         </div>
         <div className="w-full bg-transparent px-0">
@@ -168,13 +170,13 @@ const PopularVideo = () => {
     return (
       <div className="w-full bg-transparent px-0">
         <div className="flex flex-col items-center justify-center text-center w-full px-4">
-          <Title title="Popular" subtitle={"Videos"} />
+          <Title title={t("home.popularVideos")} subtitle={t("home.videosSubtitle", "Videos")} />
           <p className="text-sm md:text-base text-gray-500 max-w-2xl mt-2">
-            "Watch our popular videos for the best skincare tips and tutorials.<br></br> Discover expert advice and beauty secrets to perfect your routine."
+            {t("home.videosDescription", "Watch our popular videos for the best skincare tips and tutorials. Discover expert advice and beauty secrets to perfect your routine.")}
           </p>
         </div>
         <div className="text-center py-16 text-gray-500">
-          No videos available at the moment.
+          {t("home.noVideos", "No videos available at the moment.")}
         </div>
         <hr className="border-[#BEBEBE] mb-[160px]" />
         {/* View All button below the error state */}
@@ -183,7 +185,7 @@ const PopularVideo = () => {
             to="/videos"
             className="inline-block px-6 py-2 bg-black text-white text-sm font-semibold rounded transition hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-black focus:ring-opacity-50"
           >
-            View All
+            {t("common.viewAll")}
           </Link>
         </div>
       </div>
@@ -193,9 +195,9 @@ const PopularVideo = () => {
   return (
     <>
       <div className="container flex flex-col items-center justify-center text-center">
-        <Title title="Popular" subtitle={"Videos"} />
+        <Title title={t("home.popularVideos")} subtitle={t("home.videosSubtitle", "Videos")} />
         <p className="text-sm md:text-base text-gray-500 max-w-2xl mt-6">
-          Watch our popular videos for the best skincare tips and tutorials. Discover expert advice and beauty secrets to perfect your routine.
+          {t("home.videosDescription", "Watch our popular videos for the best skincare tips and tutorials. Discover expert advice and beauty secrets to perfect your routine.")}
         </p>
       </div>
       <div className="w-full bg-transparent px-0">
@@ -252,10 +254,10 @@ const PopularVideo = () => {
         {/* View All button below the marquee */}
         <div className="flex justify-center w-full px-4 mt-8 mb-8">
           <Link
-            href="/videos"
+            to="/videos"
             className="text-[16px] flex items-center gap-2 md:text-[20px] font-medium text-accent bg-accent-foreground px-6 py-1.5 font-kaiseiHarunoUmi cursor-pointer hover:bg-accent-foreground/80"
           >
-            View All <span className="inline-block items-center"><MoveRight /></span>
+            {t("common.viewAll")} <span className="inline-block items-center"><MoveRight /></span>
           </Link>
         </div>
       </div>

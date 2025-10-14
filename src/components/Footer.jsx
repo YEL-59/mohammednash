@@ -1,6 +1,7 @@
 
 import { Link } from "react-router-dom";
 import { Instagram, Twitter, Facebook } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import useFetch from "@/hooks/use-fetch";
 
 // Custom TikTok icon component since it's not in Lucide
@@ -16,6 +17,7 @@ const TikTokIcon = ({ className }) => (
 );
 
 const Footer = () => {
+  const { t, i18n } = useTranslation();
   const { data: socialData, loading, error } = useFetch("/social");
   const { data: dynamicPages, loading: dynamicPageLoading, error: dynamicPageError } = useFetch("/get-all/dynamic-page");
   const { data: logoData, loading: logoLoading } = useFetch("/get-logo");
@@ -80,12 +82,12 @@ const Footer = () => {
           </div>
 
           {/* Right Section - Footer Links */}
-          <div className="md:border-l border-secondary ml-10 pl-6 lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-8 lg:gap-12">
+          <div className={`${i18n.language === 'ar' ? '' : 'md:border-l border-secondary'} ${i18n.language === 'ar' ? '' : 'ml-10 pl-6'} lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-8 lg:gap-12`}>
             {/* Explore Column */}
             <div className="flex justify-start">
               <div>
                 <h3 className="text-[18px] md:text-[20px] font-medium mb-6 text-white">
-                  About Us
+                  {t("footer.aboutUs")}
                 </h3>
                 <ul className="space-y-4">
                   <li>
@@ -93,7 +95,7 @@ const Footer = () => {
                       to="/shops"
                       className="text-secondary hover:text-primary transition-colors duration-300 text-[16px] md:text-[18px] tracking-[3%]"
                     >
-                      Our shops
+                      {t("footer.ourShops")}
                     </Link>
                   </li>
                   <li>
@@ -101,7 +103,7 @@ const Footer = () => {
                       to="/contact"
                       className="text-secondary hover:text-primary transition-colors duration-300 text-[16px] md:text-[18px] tracking-[3%]"
                     >
-                      Contacts
+                      {t("footer.contacts")}
                     </Link>
                   </li>
                   <li>
@@ -109,7 +111,7 @@ const Footer = () => {
                       to="/artists"
                       className="text-secondary hover:text-primary transition-colors duration-300 text-[16px] md:text-[18px] tracking-[3%]"
                     >
-                      Artists
+                      {t("footer.artists")}
                     </Link>
                   </li>
                   <li>
@@ -117,7 +119,7 @@ const Footer = () => {
                       to="/local-giving"
                       className="text-secondary hover:text-primary transition-colors duration-300 text-[16px] md:text-[18px] tracking-[3%]"
                     >
-                      Local Giving&apos;s
+                      {t("footer.localGiving")}
                     </Link>
                   </li>
                   <li>
@@ -125,7 +127,7 @@ const Footer = () => {
                       to="/press"
                       className="text-secondary hover:text-primary transition-colors duration-300 text-[16px] md:text-[18px] tracking-[3%]"
                     >
-                      Press
+                      {t("footer.press")}
                     </Link>
                   </li>
                 </ul>
@@ -133,10 +135,10 @@ const Footer = () => {
             </div>
 
             {/* Dynamic Pages Column */}
-            <div className="md:border-l border-secondary flex md:justify-self-end md:pl-6">
+            <div className={`${i18n.language === 'ar' ? '' : 'md:border-l border-secondary'} flex md:justify-self-end md:pl-6`}>
               <div>
                 <h3 className="text-[18px] md:text-[20px] font-medium mb-6 text-white">
-                  Quick Links
+                  {t("footer.quickLinks")}
                 </h3>
                 <ul className="space-y-4">
                   {dynamicPages?.data?.map((dynamicPage) => (
@@ -158,7 +160,7 @@ const Footer = () => {
       </div>
       <div className="container">
         <p className="text-sm text-muted text-center">
-          © {currentYear} Allurdevine. All rights reserved.
+          {t("footer.copyright", { year: currentYear })}
         </p>
       </div>
     </footer>

@@ -5,7 +5,9 @@ import Title from "../reusable/Title";
 import { Link } from "react-router-dom";
 import { useEffect, useState, useMemo } from "react";
 import { MoveRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { useTranslation } from "react-i18next";
 const BlogPost = () => {
+  const { t } = useTranslation();
   const { data: blogPosts, loading, error } = useFetch("/get-all-blogs");
   const [start, setStart] = useState(0);
   const [direction, setDirection] = useState(0);
@@ -88,11 +90,10 @@ const BlogPost = () => {
     <div className="container mx-auto px-4 overflow-x-hidden">
       {/* Centered Title and Arrows */}
       <div className="flex flex-col items-center justify-center text-center mb-2">
-        <Title title="Blog" subtitle={"Posts"} />
+        <Title title={t("home.blog")} subtitle={t("home.posts", "Posts")} />
         <p className="text-sm md:text-base text-gray-500 max-w-2xl mt-2">
-          Stay informed with our latest blog posts on skincare tips and trends. Discover expert advice and beauty secrets to enhance your routine.
+          {t("home.blogPostsDescription", "Stay informed with our latest blog posts on skincare tips and trends. Discover expert advice and beauty secrets to enhance your routine.")}
         </p>
-
       </div>
 
       {/* Responsive Cards with Directional Animation */}
@@ -164,7 +165,7 @@ const BlogPost = () => {
       {blogPosts?.data?.length > 2 && (
         <div className="flex justify-center items-center mb-8">
           <Link to="/blog" className="text-[16px] flex items-center gap-2 md:text-[20px] font-medium text-accent bg-accent-foreground px-6 py-1.5 font-kaiseiHarunoUmi cursor-pointer hover:bg-accent-foreground/80">
-            View All <span className="inline-block items-center"><MoveRight /></span>
+            {t("common.viewAll")} <span className="inline-block items-center"><MoveRight /></span>
           </Link>
         </div>
       )}

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
+import { useTranslation } from "react-i18next";
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
 import { DialogTitle } from "../ui/dialog";
@@ -12,6 +13,7 @@ import OtpVerify from "../otp-verify/OtpVerify";
 
 const Register = ({ onOpenLogin }) => {
   const { signup, pendingUser } = useAuth();
+  const { t } = useTranslation();
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -30,11 +32,11 @@ const Register = ({ onOpenLogin }) => {
 
   const handleSubmit = async () => {
     if (!form.terms) {
-      toast.error("You must agree to the terms and conditions.");
+      toast.error(t("auth.mustAgreeTerms"));
       return;
     }
     if (form.password !== form.confirmPassword) {
-      toast.error("Passwords do not match.");
+      toast.error(t("auth.passwordsDoNotMatch"));
       return;
     }
 
@@ -48,7 +50,7 @@ const Register = ({ onOpenLogin }) => {
       });
 
       if (response.status) {
-        toast.success("OTP sent to your email!");
+        toast.success(t("auth.otpSent"));
       }
     } catch (err) {
       const errors = err?.response?.data?.data || {};
@@ -64,15 +66,15 @@ const Register = ({ onOpenLogin }) => {
   return (
     <div>
       <DialogTitle>
-        <p className="text-heading text-[40px] font-prata">Create New Account</p>
+        <p className="text-heading text-[40px] font-prata">{t("auth.createNewAccount")}</p>
         <p className="text-heading text-[18px] font-lato mt-[11px] font-normal">
-          Please Enter Details
+          {t("auth.pleaseEnterDetails")}
         </p>
       </DialogTitle>
 
       <div className="grid gap-4 mt-8">
         <div className="grid gap-3">
-          <Label>Name</Label>
+          <Label>{t("auth.name")}</Label>
           <Input
             type="text"
             name="name"
@@ -83,18 +85,18 @@ const Register = ({ onOpenLogin }) => {
           />
         </div>
         <div className="grid gap-3">
-          <Label>Email Address</Label>
+          <Label>{t("auth.emailAddress")}</Label>
           <Input
             type="email"
             name="email"
-            placeholder="alexa.johnson@example.com"
+            placeholder={t("auth.emailPlaceholder")}
             className="h-[45px] rounded-none"
             value={form.email}
             onChange={handleChange}
           />
         </div>
         <div className="grid gap-3">
-          <Label>Password</Label>
+          <Label>{t("auth.password")}</Label>
           <Input
             type="password"
             name="password"
@@ -105,7 +107,7 @@ const Register = ({ onOpenLogin }) => {
           />
         </div>
         <div className="grid gap-3">
-          <Label>Confirm Password</Label>
+          <Label>{t("auth.confirmPassword")}</Label>
           <Input
             type="password"
             name="confirmPassword"
@@ -128,7 +130,7 @@ const Register = ({ onOpenLogin }) => {
           }
         />
         <Label htmlFor="terms" className="text-heading font-lato text-[20px]">
-          I Agree The Terms & Conditions
+          {t("auth.agreeTerms")}
         </Label>
       </div>
 
@@ -136,7 +138,7 @@ const Register = ({ onOpenLogin }) => {
         onClick={handleSubmit}
         className="w-full cursor-pointer h-[55px] text-white font-lato text-[21.33px] uppercase rounded-none mt-8"
       >
-        Register
+        {t("auth.register")}
       </Button>
 
       <button
@@ -144,7 +146,7 @@ const Register = ({ onOpenLogin }) => {
         onClick={onOpenLogin}
         className="w-full cursor-pointer h-[55px] text-primary bg-white border border-primary font-lato text-[21.33px] uppercase rounded-none mt-[21.33px] hover:text-white hover:bg-heading hover:border-heading"
       >
-        Sign In
+        {t("auth.signIn")}
       </button>
     </div>
   );

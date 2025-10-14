@@ -1,6 +1,7 @@
 
 import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
@@ -11,6 +12,7 @@ import { Eye, EyeOff } from "lucide-react";
 
 const Login = ({ onOpenRegister, onOpenForgot }) => {
   const { login } = useAuth();
+  const { t } = useTranslation();
 
   const [form, setForm] = useState({
     email: "",
@@ -30,11 +32,11 @@ const Login = ({ onOpenRegister, onOpenForgot }) => {
 
   const handleSubmit = async () => {
     if (!form.email || !form.password) {
-      return toast.error("Please enter both email and password.");
+      return toast.error(t("auth.pleaseEnterEmailAndPassword"));
     }
 
     setIsLoading(true);
-    const toastId = toast.loading("Logging in...");
+    const toastId = toast.loading(t("auth.loggingIn"));
 
     try {
       const res = await login({
@@ -45,13 +47,13 @@ const Login = ({ onOpenRegister, onOpenForgot }) => {
       //console.log(res);
 
       if (res.status) {
-        toast.success("Login successful!", { id: toastId });
+        toast.success(t("auth.loginSuccessful"), { id: toastId });
       } else {
-        toast.error(res.message || "Login failed.", { id: toastId });
+        toast.error(res.message || t("auth.loginFailed"), { id: toastId });
       }
     } catch (err) {
       console.error(err);
-      toast.error(err.response?.data?.message || "Login failed.", { id: toastId });
+      toast.error(err.response?.data?.message || t("auth.loginFailed"), { id: toastId });
     } finally {
       setIsLoading(false);
     }
@@ -60,21 +62,21 @@ const Login = ({ onOpenRegister, onOpenForgot }) => {
   return (
     <div>
       <DialogTitle>
-        <p className="text-heading text-[40px] font-prata">Welcome</p>
+        <p className="text-heading text-[40px] font-prata">{t("auth.welcome")}</p>
         <p className="text-heading text-[18px] font-lato mt-[11px] font-normal">
-          Please login here
+          {t("auth.pleaseLoginHere")}
         </p>
       </DialogTitle>
 
       <div className="grid gap-4 mt-8">
         <div className="grid gap-3">
           <Label className="text-secondary text-[18px] font-lato font-normal">
-            Email Address
+            {t("auth.emailAddress")}
           </Label>
           <Input
             type="email"
             name="email"
-            placeholder="example@gmail.com"
+            placeholder={t("auth.emailPlaceholder")}
             className="h-[45px] rounded-none text-heading"
             value={form.email}
             onChange={handleChange}
@@ -83,7 +85,7 @@ const Login = ({ onOpenRegister, onOpenForgot }) => {
         </div>
         <div className="grid gap-3">
           <Label className="text-secondary text-[18px] font-lato font-normal">
-            Password
+            {t("auth.password")}
           </Label>
           <div className="relative">
             <Input
@@ -120,7 +122,7 @@ const Login = ({ onOpenRegister, onOpenForgot }) => {
             disabled={isLoading}
           />
           <Label htmlFor="remember" className="text-heading font-lato text-[20px]">
-            Remember me
+            {t("auth.rememberMe")}
           </Label>
         </div>
         <button
@@ -129,7 +131,7 @@ const Login = ({ onOpenRegister, onOpenForgot }) => {
           className="text-primary text-[18px] font-lato font-normal hover:underline disabled:opacity-50"
           disabled={isLoading}
         >
-          Forgot Password
+          {t("auth.forgotPassword")}
         </button>
       </div>
 
@@ -138,7 +140,7 @@ const Login = ({ onOpenRegister, onOpenForgot }) => {
         className="w-full h-[55px] text-white text-[21.33px] uppercase rounded-none mt-8"
         disabled={isLoading}
       >
-        {isLoading ? "Logging in..." : "Login"}
+        {isLoading ? t("auth.loggingIn") : t("auth.login")}
       </Button>
 
       <button
@@ -147,7 +149,7 @@ const Login = ({ onOpenRegister, onOpenForgot }) => {
         className="w-full h-[55px] text-primary bg-white border border-primary text-[21.33px] uppercase rounded-none mt-6 hover:text-white hover:bg-heading hover:border-heading disabled:opacity-50"
         disabled={isLoading}
       >
-        Register
+        {t("auth.register")}
       </button>
     </div>
   );

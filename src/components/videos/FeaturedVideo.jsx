@@ -11,19 +11,21 @@ import "swiper/css";
 import "swiper/css/navigation";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "react-i18next";
 
 const FeaturedVideo = () => {
   const { data: featuredVideo, loading, error } = useFetch("/get-featured-video");
   console.log("Featured Video Data:", featuredVideo);
   const [showAllVideos, setShowAllVideos] = useState(false);
   const swiperRef = useRef(null);
+  const { t } = useTranslation();
 
   // Handle loading state
   if (loading) {
     return (
       <div className="mt-[120px]">
         <div className="container">
-          <Title title="Featured Video" />
+          <Title title={t("videos.featuredVideo")} />
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-[40px]">
             <div className="md:row-span-2 md:col-span-2">
               <div className="h-64 bg-gray-200 animate-pulse rounded-lg"></div>
@@ -43,9 +45,9 @@ const FeaturedVideo = () => {
     return (
       <div className="mt-[120px]">
         <div className="container">
-          <Title title="Featured Video" />
+          <Title title={t("videos.featuredVideo")} />
           <div className="text-center py-8">
-            <p className="text-red-500">Failed to load featured videos</p>
+            <p className="text-red-500">{t("videos.failedToLoadVideos")}</p>
           </div>
         </div>
       </div>
@@ -94,14 +96,14 @@ const FeaturedVideo = () => {
       <div className="">
         <div className="container">
           <div className="flex items-center justify-between w-full">
-            <Title title="Featured" subtitle={"Video"} />
+            <Title title={t("videos.featuredTitle")} subtitle={t("videos.featuredSubtitle")} />
             <div className="flex gap-4">
               <Button
                 onClick={() => swiperRef.current?.slidePrev()}
                 variant="outline"
                 size="icon"
                 className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/90 backdrop-blur-sm border border-white/20 shadow-lg hover:bg-white hover:shadow-xl transition-all duration-300 hover:scale-105"
-                aria-label="Previous review"
+                aria-label={t("videos.previousVideo")}
               >
                 <ArrowLeft className="w-4 h-4 md:w-5 md:h-5 text-[#cfa54b]" />
               </Button>
@@ -110,7 +112,7 @@ const FeaturedVideo = () => {
                 variant="outline"
                 size="icon"
                 className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/90 backdrop-blur-sm border border-white/20 shadow-lg hover:bg-white hover:shadow-xl transition-all duration-300 hover:scale-105"
-                aria-label="Next review"
+                aria-label={t("videos.nextVideo")}
               >
                 <ArrowRight className="w-4 h-4 md:w-5 md:h-5 text-[#cfa54b]" />
               </Button>
@@ -147,7 +149,7 @@ const FeaturedVideo = () => {
           {showAllVideos && videos.length > 3 && (
             <div className="mt-8">
               <div className="flex justify-between items-center mb-6">
-                <h3 className="text-xl font-semibold">More Videos</h3>
+                <h3 className="text-xl font-semibold">{t("videos.moreVideos")}</h3>
                 <div className="flex gap-3">
                   <button
                     onClick={() => swiperRef.current?.slidePrev()}

@@ -3,8 +3,10 @@
 import { useState, useEffect } from "react";
 import OrderCard from "./OrderCard";
 import Loader from "../reusable/Loader";
+import { useTranslation } from "react-i18next";
 
 export default function OrderHistory() {
+  const { t } = useTranslation();
   const [orders, setOrders] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -17,12 +19,12 @@ export default function OrderHistory() {
 
         const authUser = localStorage.getItem('auth_user');
         if (!authUser) {
-          throw new Error("Please log in to view order history");
+          throw new Error(t("profile.pleaseLoginToViewOrders"));
         }
 
         const token = JSON.parse(authUser);
         if (!token?.token) {
-          throw new Error("Authentication token not found");
+          throw new Error(t("profile.authTokenNotFound"));
         }
 
         const apiUrl = `${import.meta.env.VITE_API_BASE_URL}/order-history/product`;
@@ -42,11 +44,11 @@ export default function OrderHistory() {
           console.error("Non-JSON response:", textResponse.substring(0, 200));
 
           if (response.status === 401) {
-            throw new Error("Authentication failed. Please log in again.");
+            throw new Error(t("profile.authFailed"));
           } else if (response.status === 404) {
-            throw new Error("Order history endpoint not found");
+            throw new Error(t("profile.orderHistoryNotFound"));
           } else {
-            throw new Error(`Server returned ${response.status}: ${response.statusText}`);
+            throw new Error(t("profile.serverError", { status: response.status, statusText: response.statusText }));
           }
         }
 
@@ -56,7 +58,7 @@ export default function OrderHistory() {
           const sortedOrders = result.data.sort((a, b) => b.id - a.id);
           setOrders(sortedOrders);
         } else {
-          throw new Error(result.message || "Failed to fetch order history");
+          throw new Error(result.message || t("profile.failedToFetchOrders"));
         }
       } catch (error) {
         console.error("Error fetching order history:", error);
@@ -151,7 +153,7 @@ export default function OrderHistory() {
   if (isLoading) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
-        <Loader message="Loading your order history..." />
+        <Loader message={t("profile.loadingOrderHistory")} />
       </div>
     );
   }
@@ -165,21 +167,21 @@ export default function OrderHistory() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
             </svg>
           </div>
-          <h3 className="text-xl font-semibold text-gray-900 mb-2">Unable to Load Orders</h3>
+          <h3 className="text-xl font-semibold text-gray-900 mb-2">{t("profile.unableToLoadOrders")}</h3>
           <p className="text-gray-600 mb-6">{error}</p>
           <div className="flex gap-3 justify-center">
             <button
               onClick={() => window.location.reload()}
               className="bg-gray-900 text-white px-6 py-3 rounded-lg hover:bg-gray-800 transition-all duration-200 font-medium shadow-sm"
             >
-              Try Again
+              {t("common.tryAgain")}
             </button>
             {error.includes("log in") && (
               <button
                 onClick={() => window.location.href = '/login'}
                 className="bg-[#D4AF37] text-white px-6 py-3 rounded-lg hover:bg-[#B8941F] transition-all duration-200 font-medium shadow-sm"
               >
-                Sign In
+                {t("auth.login")}
               </button>
             )}
           </div>
@@ -197,13 +199,13 @@ export default function OrderHistory() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
             </svg>
           </div>
-          <h3 className="text-2xl font-semibold text-gray-900 mb-3">No Orders Yet</h3>
-          <p className="text-gray-600 mb-8 text-lg">Start shopping to see your orders here</p>
+          <h3 className="text-2xl font-semibold text-gray-900 mb-3">{t("profile.noOrdersYet")}</h3>
+          <p className="text-gray-600 mb-8 text-lg">{t("profile.startShoppingMessage")}</p>
           <button
             onClick={() => window.location.href = '/products'}
             className="bg-[#D4AF37] text-white px-8 py-4 rounded-lg hover:bg-[#B8941F] transition-all duration-200 font-semibold text-lg shadow-md hover:shadow-lg"
           >
-            Browse Products
+            {t("profile.browseProducts")}
           </button>
         </div>
       </div>
@@ -220,7 +222,7 @@ export default function OrderHistory() {
           <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Total Orders</p>
+                <p className="text-sm font-medium text-gray-600">{t("profile.totalOrders")}</p>
                 <p className="text-2xl font-bold text-gray-900 mt-1">{orders.length}</p>
               </div>
               <div className="w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center">
@@ -234,7 +236,7 @@ export default function OrderHistory() {
           <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Completed</p>
+                <p className="text-sm font-medium text-gray-600">{t("profile.completed")}</p>
                 <p className="text-2xl font-bold text-gray-900 mt-1">
                   {orders.filter(order => order.status?.toLowerCase() === 'completed').length}
                 </p>
@@ -250,7 +252,7 @@ export default function OrderHistory() {
           <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">In Progress</p>
+                <p className="text-sm font-medium text-gray-600">{t("profile.inProgress")}</p>
                 <p className="text-2xl font-bold text-gray-900 mt-1">
                   {orders.filter(order => ['pending', 'confirmed', 'shipped'].includes(order.status?.toLowerCase())).length}
                 </p>
@@ -266,7 +268,7 @@ export default function OrderHistory() {
           <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-600">Cancelled</p>
+                <p className="text-sm font-medium text-gray-600">{t("profile.cancelled")}</p>
                 <p className="text-2xl font-bold text-gray-900 mt-1">
                   {orders.filter(order => order.status?.toLowerCase() === 'cancelled').length}
                 </p>

@@ -21,8 +21,8 @@ import {
 import ModalManager from "./reusable/ModalManager";
 import { useAuth } from "@/context/AuthContext";
 import { useLoginModal } from "@/context/LoginModalContext";
-import { useLanguage } from "@/context/TranslationContext";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
+import { useTranslation } from "react-i18next";
 import useFetch from "@/hooks/use-fetch";
 import LanguageSwitcher from "./reusable/LanguageSwitcher";
 import axios from "axios";
@@ -30,13 +30,13 @@ import axios from "axios";
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 const navLinks = [
-  { href: "/", labelKey: "home" },
-  { href: "/about", labelKey: "aboutUs" },
-  { href: "/products", labelKey: "products" },
-  { href: "/videos", labelKey: "videos" },
-  { href: "/offers", labelKey: "offers" },
-  { href: "/blog", labelKey: "blog" },
-  { href: "/contact", labelKey: "contact" },
+  { href: "/", labelKey: "nav.home" },
+  { href: "/about", labelKey: "nav.about" },
+  { href: "/products", labelKey: "nav.products" },
+  { href: "/videos", labelKey: "nav.videos" },
+  { href: "/offers", labelKey: "nav.offers" },
+  { href: "/blog", labelKey: "nav.blog" },
+  { href: "/contact", labelKey: "nav.contact" },
 ];
 
 const languages = [
@@ -57,13 +57,7 @@ export default function Navbar() {
   const { user, logout, updateUser } = useAuth();
   const { openLoginModal } = useLoginModal();
   const { data: logoData, loading: logoLoading } = useFetch("/get-logo");
-  const {
-    currentLanguage,
-    setCurrentLanguage,
-    translateContent,
-    isTranslating,
-    languages
-  } = useLanguage();
+  const { t, i18n } = useTranslation();
 
 
 
@@ -128,32 +122,8 @@ export default function Navbar() {
     }
   };
   // Create a language map for compatibility
-  const languageMap = languages.reduce((acc, lang) => {
-    acc[lang.code.toUpperCase()] = lang.name;
-    return acc;
-  }, {});
-
-  const t = (key) => {
-    const translations = {
-      home: "Home",
-      aboutUs: "About Us",
-      contact: "Contact",
-      products: "Products",
-      offers: "Offers",
-      blog: "Blog",
-      videos: "Videos",
-      wishlist: "Wishlist",
-      login: "Login",
-      logout: "Logout",
-      profile: "Profile",
-      orders: "Orders",
-      cart: "Cart"
-    };
-    return translations[key] || key;
-  };
-
   const isInitialized = true;
-  const currentLanguageCode = currentLanguage.code.toUpperCase();
+  const currentLanguageCode = i18n.language.toUpperCase();
 
   useEffect(() => {
     const loadCartCount = async () => {
@@ -283,13 +253,6 @@ export default function Navbar() {
     };
   }, [isMobileMenuOpen]);
 
-  const handleLanguageChange = (langCode) => {
-    const selectedLanguage = languages.find(lang => lang.code === langCode.toLowerCase());
-    if (selectedLanguage) {
-      setCurrentLanguage(selectedLanguage);
-    }
-  };
-
   const closeMobileMenu = () => {
     setIsMobileMenuOpen(false);
   };
@@ -347,7 +310,7 @@ export default function Navbar() {
                       className={`font-medium transition-all duration-300 relative py-2 px-1 group ${isActive ? "text-[#CFA54B]" : "text-zinc-900"
                         }`}
                     >
-                      {isInitialized ? t(link.labelKey) : link.labelKey}
+                      {t(link.labelKey)}
                       <span
                         className={`absolute bottom-0 left-0 h-0.5 bg-[#CFA54B] transition-all duration-300 ${isActive ? "w-full" : "w-0 group-hover:w-full"
                           }`}
@@ -362,7 +325,7 @@ export default function Navbar() {
           {/* Right controls */}
           <div className="flex items-center gap-2 sm:gap-4 relative z-[150]">
             {/* Language Selector Desktop */}
-            <div className="hidden md:block relative z-10">
+            <div className="hidden md:block relative z-[200]">
               <Suspense fallback={<div>Loading...</div>}>
                 <LanguageSwitcher variant="ghost" />
               </Suspense>
@@ -465,11 +428,11 @@ export default function Navbar() {
                   <DropdownMenuItem>
                     <Link to="/profile" className="flex items-center gap-2">
                       <User className="h-4 w-4 mr-2" />
-                      Profile
+                      {t("nav.profile")}
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={handleLogout}>Logout</DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleLogout}>{t("auth.logout")}</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
@@ -634,7 +597,7 @@ export default function Navbar() {
                 className="flex flex-col items-center justify-center gap-1 h-16 w-24 bg-white/15 border rounded-lg border-white/40 text-white hover:bg-white/25 transition-all active:scale-95"
               >
                 <Heart className="h-4 w-4" />
-                <span className="text-xs font-medium">{isInitialized ? t("wishlist") : "Wishlist"}</span>
+                <span className="text-xs font-medium">{t("nav.wishlist")}</span>
               </Link>
             ) : (
               <button
@@ -645,7 +608,7 @@ export default function Navbar() {
                 className="flex flex-col items-center justify-center gap-1 h-16 w-24 bg-white/15 border rounded-lg border-white/40 text-white hover:bg-white/25 transition-all active:scale-95"
               >
                 <Heart className="h-4 w-4" />
-                <span className="text-xs font-medium">{isInitialized ? t("wishlist") : "Wishlist"}</span>
+                <span className="text-xs font-medium">{t("nav.wishlist")}</span>
               </button>
             )}
 
@@ -679,7 +642,7 @@ export default function Navbar() {
                 closeMobileMenu();
               }}
             >
-              {isInitialized ? t("login") : "Login"}
+              {t("auth.login")}
             </Button>
           </div>
 
