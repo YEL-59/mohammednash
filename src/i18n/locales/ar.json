@@ -484,5 +484,16 @@
     "mostReadTitle": "الأكثر",
     "mostReadSubtitle": "قراءة",
     "showingPosts": "عرض {{start}}-{{end}} من {{total}} مقالات"
+  },
+  "otpVerify": {
+    "title": "تحقق من OTP",
+    "description": "أدخل الرمز المكون من 6 أرقام المرسل إلى عنوان بريدك الإلكتروني.",
+    "otpLabel": "كلمة المرور لمرة واحدة",
+    "verifyButton": "تحقق من OTP",
+      "incompleteOtp": "يرجى إدخال OTP مكون من 6 أرقام كامل.",
+      "success": "تم التحقق من OTP بنجاح. تم إنشاء الحساب بنجاح!",
+      "invalidOtp": "OTP غير صالح أو منتهي الصلاحية.",
+      "error": "فشل في التحقق من OTP. حاول مرة أخرى."
+    
   }
 }

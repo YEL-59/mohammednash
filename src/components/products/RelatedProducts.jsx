@@ -6,6 +6,7 @@ import axios from "axios";
 import { useTranslation } from "react-i18next";
 
 const RelatedProducts = ({ className, id }) => {
+  console.log("Related Products ID:", id);
   const { t } = useTranslation();
   const [relatedProducts, setRelatedProducts] = useState(null);
   const [loading, setLoading] = useState(false);

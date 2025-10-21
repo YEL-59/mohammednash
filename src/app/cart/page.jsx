@@ -1,4 +1,3 @@
-"  "
 import { useState } from "react";
 import CartTable from "@/components/cart/CartTable";
 import RelatedProducts from "@/components/products/RelatedProducts";

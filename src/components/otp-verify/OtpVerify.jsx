@@ -1,5 +1,3 @@
-
-
 import { useState } from "react";
 import { Button } from "../ui/button";
 import { DialogTitle } from "../ui/dialog";
@@ -8,48 +6,49 @@ import {
   InputOTP,
   InputOTPGroup,
   InputOTPSlot,
-  InputOTPSeparator,
 } from "@/components/ui/input-otp";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
+import { useTranslation } from "react-i18next";
 
 const OtpVerify = () => {
-
+  const { t } = useTranslation();
   const { pendingUser, verifyOtp } = useAuth();
   console.log(pendingUser);
   const [otp, setOtp] = useState("");
 
   const handleVerify = async () => {
     if (otp.length !== 6) {
-      toast.error("Please enter a complete 4-digit OTP.");
+      toast.error(t("otpVerify.invalidOtp"));
       return;
     }
 
     try {
       const res = await verifyOtp({ email: pendingUser?.email, otp });
       if (res.status) {
-        toast.success("OTP verified. Account created successfully!");
+        (t("auth.passwordsDoNotMatch"))
+        toast.success(t("otpVerify.success"));
       } else {
-        toast.error("Invalid OTP or expired.");
+        toast.error(t("otpVerify.invalidOtp"));
       }
     } catch (err) {
-      toast.error("Failed to verify OTP. Try again.");
+      toast.error(t("otpVerify.error"));
     }
   };
 
   return (
     <div>
       <DialogTitle>
-        <p className="text-heading text-[40px] font-prata">Verify OTP</p>
+        <p className="text-heading text-[40px] font-prata">{t("otpVerify.title")}</p>
         <p className="text-heading text-[18px] font-lato mt-[11px] font-normal">
-          Enter the 4-digit code sent to your email address.
+          {t("otpVerify.description")}
         </p>
       </DialogTitle>
 
       <div className="grid gap-4 mt-8 w-full">
         <div className="grid gap-3 w-full">
           <Label className="text-secondary leading-[25.2px] text-[18px] font-lato font-normal">
-            OTP
+            {t("otpVerify.otpLabel")}
           </Label>
           <InputOTP className="!w-full" maxLength={6} value={otp} onChange={setOtp}>
             <InputOTPGroup>
@@ -68,7 +67,7 @@ const OtpVerify = () => {
         onClick={handleVerify}
         className="cursor-pointer w-full h-[55px] text-white font-lato font-normal text-[21.33px] uppercase rounded-none mt-8"
       >
-        Verify OTP
+        {t("otpVerify.verifyButton")}
       </Button>
     </div>
   );

@@ -1,7 +1,7 @@
 import { useParams, useLocation, Link } from "react-router-dom";
 import { useEffect, useState, useMemo, useCallback } from "react";
 import axios from "axios";
-import { ShoppingCart } from "lucide-react";
+import { ShoppingCart, ArrowLeft, Share2, Heart, Shield, Truck, Clock, CheckCircle } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 
@@ -9,8 +9,11 @@ import SectionBanner from "@/components/reusable/SectionBanner";
 import Loader from "@/components/reusable/Loader";
 import NewsLetter from "@/components/home/NewsLetter";
 import ProductPreview from "./ProductPreview";
-import useCartActions from "@/hooks/use-cart-actions";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/context/AuthContext";
+import { useLoginModal } from "@/context/LoginModalContext";
 
+// Utility function to derive price range
 const derivePriceRange = (offerProducts = []) => {
   const prices = offerProducts
     .map((item) => {
@@ -45,9 +48,29 @@ const derivePriceRange = (offerProducts = []) => {
   };
 };
 
+// Product List Component
+const ProductList = ({ products = [] }) => (
+  <div className="space-y-4">
+    <h3 className="text-lg font-semibold text-gray-900">Products Included in this Offer</h3>
+    <div className="grid gap-3">
+      {products.map((product, index) => (
+        <div key={index} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+          <img
+            src={product.image}
+            alt={product.name}
+            className="w-12 h-12 object-cover rounded-md"
+          />
+          <span className="text-sm font-medium text-gray-700">{product.name}</span>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+
+// Main Offer Summary Component
 const OfferSummary = ({
   offerData,
-  priceRange,
   productCount,
   summaryHtml,
   discount,
@@ -57,81 +80,162 @@ const OfferSummary = ({
   addToCartLoadingLabel,
   isAddToCartDisabled,
   addToCartDisabledLabel,
-}) => (
-  <div className="space-y-6">
-    <div className="space-y-4">
-      <h1 className="text-3xl lg:text-4xl font-semibold text-gray-900 leading-tight">
-        {offerData.title || "Offer Details"}
-      </h1>
+  products = [],
+  isWishlisted,
+  onWishlistToggle,
+  isWishlistLoading
+}) => {
+  const [isSharing, setIsSharing] = useState(false);
+
+  const handleShare = async () => {
+    setIsSharing(true);
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: offerData.title,
+          text: offerData.description,
+          url: window.location.href,
+        });
+      } else {
+        await navigator.clipboard.writeText(window.location.href);
+        toast.success("Link copied to clipboard!");
+      }
+    } catch (error) {
+      console.log('Sharing cancelled');
+    } finally {
+      setIsSharing(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Title and Actions */}
+      <div className="flex justify-between items-start">
+        <div className="flex-1">
+          <h1 className="text-2xl md:text-3xl font-bold text-gray-900 leading-tight">
+            {offerData.title || "Offer Details"}
+          </h1>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onWishlistToggle}
+            className="p-2 h-auto"
+            disabled={isWishlistLoading}
+          >
+            <Heart
+              className={`w-5 h-5 ${isWishlisted ? "fill-red-500 text-red-500" : "text-gray-600"}`}
+            />
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleShare}
+            className="p-2 h-auto"
+          >
+            <Share2 className="w-5 h-5 text-gray-600" />
+          </Button>
+        </div>
+      </div>
+
+      {/* Description */}
       {summaryHtml && (
-        <div
-        className="text-lg text-gray-600 leading-relaxed"
-        dangerouslySetInnerHTML={{ __html: summaryHtml }}
+        <p className="text-lg text-gray-600 leading-relaxed"
+          dangerouslySetInnerHTML={{ __html: summaryHtml }}
         />
       )}
-      <div className="flex gap-3 items-center">
-        <h1 className="text-2xl font-bold">KWD : {offerData.total_price}</h1>
-        {discount && (
-          <div className="px-2 py-1 bg-red-100 text-red-800 text-sm font-medium rounded w-24">
-            {`Save ${discount}%`}
+
+      {/* Price Section */}
+      <div className="space-y-3">
+        <div className="flex items-center gap-4">
+          <div className="flex items-baseline gap-2">
+            <span className="text-3xl font-bold text-gray-900">KWD {offerData.discount_price || offerData.total_price}</span>
+            {discount > 0 && (
+              <span className="text-xl text-gray-500 line-through">KWD {offerData.total_price}</span>
+            )}
+          </div>
+          {discount > 0 && (
+            <div className="px-2 py-1 bg-red-100 text-red-800 text-sm font-medium rounded">
+              Save {discount}%
+            </div>
+          )}
+        </div>
+        {discount > 0 && (
+          <p className="text-sm text-gray-600">
+            You save KWD {(parseFloat(offerData.total_price) - parseFloat(offerData.discount_price)).toFixed(2)}
+          </p>
+        )}
+      </div>
+
+      <hr className="border-gray-200" />
+
+      {/* Product Count */}
+      <div className="flex items-center gap-2 text-sm text-gray-600">
+        <span className="font-medium">{productCount} products</span>
+        <span>•</span>
+        <span>Brand: Alluredevine</span>
+      </div>
+
+
+      {/* Product List */}
+      <ProductList products={products} />
+
+      {/* Add to Cart Section */}
+      <div className="space-y-4 pt-4">
+        {productCount > 0 && onAddToCart && (
+          <div className="flex flex-col sm:flex-row gap-4">
+            <button
+              onClick={onAddToCart}
+              disabled={isAddingToCart || isAddToCartDisabled}
+              className={`
+                flex-1 max-w-52 h-14 text-lg font-semibold cursor-pointer 
+      flex items-center justify-center gap-2 
+      bg-foreground text-white 
+      rounded-none   transition-all duration-200
+      hover:scale-[1.02] hover:bg-foreground/90
+      active:scale-[0.98]
+      disabled:bg-gray-300 disabled:cursor-not-allowed 
+              `}
+            >
+              {isAddingToCart ? (
+                <div className="flex items-center gap-3">
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <span>{addToCartLoadingLabel}</span>
+                </div>
+              ) : isAddToCartDisabled ? (
+                <span>{addToCartDisabledLabel}</span>
+              ) : (
+                <div className="flex items-center gap-3">
+                  <ShoppingCart className="w-5 h-5" />
+                  <span>{addToCartLabel}</span>
+                </div>
+              )}
+            </button>
           </div>
         )}
       </div>
-      <hr />
-      <h1 className="text-gray-800 font-medium">Brand : <span>Alluredevine</span></h1>
     </div>
-
-
-    <div className="flex flex-wrap gap-3 pt-2">
-      {productCount > 0 && onAddToCart && (
-        <div className="flex flex-col sm:flex-row gap-4">
-          <button
-            onClick={onAddToCart}
-            disabled={isAddingToCart || isAddToCartDisabled}
-            className={`
-              flex-1 max-w-52 h-14 text-lg font-semibold 
-              flex items-center justify-center gap-2 
-              bg-foreground text-white 
-              rounded-none transition-all duration-200
-              hover:scale-[1.02] hover:bg-foreground/90
-              active:scale-[0.98]
-              cursor-pointer
-              disabled:bg-gray-300 disabled:cursor-not-allowed
-            `}
-          >
-            {isAddingToCart ? (
-              <div className="flex items-center gap-2">
-                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                <span>{addToCartLoadingLabel}</span>
-              </div>
-            ) : isAddToCartDisabled ? (
-              <span>{addToCartDisabledLabel}</span>
-            ) : (
-              <div className="flex items-center gap-2 px-6">
-                <ShoppingCart className="w-5 h-5" />
-                <span>{addToCartLabel}</span>
-              </div>
-            )}
-          </button>
-        </div>
-      )}
-    </div>
-  </div>
-);
+  );
+};
 
 const OfferDetails = () => {
   const { id } = useParams();
   const location = useLocation();
   const preload = location.state?.offer || null;
   const { t } = useTranslation();
-  const { addToCart } = useCartActions();
+  const { user } = useAuth();
+  const { openLoginModal } = useLoginModal();
 
   const [offerData, setOfferData] = useState(preload);
   const [loading, setLoading] = useState(!preload);
   const [error, setError] = useState(null);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const [isWishlisted, setIsWishlisted] = useState(false);
+  const [isWishlistLoading, setIsWishlistLoading] = useState(false);
 
-  // Use the hook unconditionally
   const fetchOffer = useCallback(async () => {
     if (!id) {
       setError("Offer ID is required");
@@ -146,11 +250,21 @@ const OfferDetails = () => {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000);
 
+      const token = user?.token || null;
+      const headers = {
+        "Content-Type": "application/json",
+      };
+
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+
       const response = await axios.get(
         `${import.meta.env.VITE_API_BASE_URL}/get-offers-details/${id}`,
         {
           signal: controller.signal,
           timeout: 10000,
+          headers,
         },
       );
 
@@ -158,6 +272,10 @@ const OfferDetails = () => {
 
       if (response.data?.status && response.data?.data) {
         setOfferData(response.data.data);
+        // Set wishlist status if available
+        if (typeof response.data.data.is_wishlisted !== "undefined") {
+          setIsWishlisted(Boolean(response.data.data.is_wishlisted));
+        }
       } else {
         throw new Error(response.data?.message || "Failed to load offer details");
       }
@@ -170,11 +288,13 @@ const OfferDetails = () => {
     } finally {
       setLoading(false);
     }
-  }, [id]);
+  }, [id, user?.token]);
 
   useEffect(() => {
-    fetchOffer();
-  }, [fetchOffer]);
+    if (!preload) {
+      fetchOffer();
+    }
+  }, [fetchOffer, preload]);
 
   const mergedData = offerData || preload;
   const offerProducts = Array.isArray(mergedData?.products) ? mergedData.products : [];
@@ -191,20 +311,16 @@ const OfferDetails = () => {
     }));
   }, [offerProducts]);
 
-  const highlightedProduct = offerProducts[0]?.product || null;
 
-  const priceRange = useMemo(() => derivePriceRange(offerProducts), [offerProducts]);
-  const primaryInventoryQuantity = highlightedProduct?.inventory?.quantity;
-  const isPrimaryProductOutOfStock = typeof primaryInventoryQuantity === "number" && primaryInventoryQuantity <= 0;
-
-  const handleAddPrimaryProduct = useCallback(async () => {
-    if (!highlightedProduct) {
-      toast.error(t("products.productNotFound"));
+  const handleAddToCart = useCallback(async () => {
+    if (!user) {
+      openLoginModal();
+      toast.error(t("auth.loginRequired"));
       return;
     }
 
-    if (isPrimaryProductOutOfStock) {
-      toast.error(t("products.productOutOfStock"));
+    if (!mergedData) {
+      toast.error(t("products.productNotFound"));
       return;
     }
 
@@ -215,11 +331,118 @@ const OfferDetails = () => {
     setIsAddingToCart(true);
 
     try {
-      await addToCart(highlightedProduct, 1);
+      const token = user?.token;
+      if (!token) {
+        openLoginModal();
+        toast.error(t("auth.loginRequired"));
+        return;
+      }
+
+      // Use offer id as product_id for the cart
+      const response = await axios.post(
+        `${import.meta.env.VITE_API_BASE_URL}/add-to-cart/product`,
+        {
+          product_id: mergedData.id,
+          quantity: 1,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      if (response.data.status) {
+        toast.success(t("home.addedToCart", {
+          name: mergedData.title || "Offer",
+          quantity: 1,
+        }));
+        window.dispatchEvent(new Event("cartUpdated"));
+      } else {
+        toast.error(response.data.message || t("home.addToCartFailed"));
+      }
+    } catch (error) {
+      console.error("Error adding offer to cart:", error);
+
+      if (error.response?.status === 401) {
+        toast.error(t("auth.loginFailed"));
+        openLoginModal();
+      } else if (error.response?.data?.message) {
+        toast.error(error.response.data.message);
+      } else {
+        toast.error(t("home.addToCartFailed"));
+      }
     } finally {
       setIsAddingToCart(false);
     }
-  }, [highlightedProduct, isPrimaryProductOutOfStock, addToCart, t, isAddingToCart]);
+  }, [mergedData, user, openLoginModal, t, isAddingToCart]);
+
+  const handleWishlistToggle = useCallback(async () => {
+    if (!user) {
+      openLoginModal();
+      toast.error(t("auth.loginRequired"));
+      return;
+    }
+
+    if (isWishlistLoading) return;
+
+    if (!mergedData?.id) {
+      toast.error(t("products.productNotFound"));
+      return;
+    }
+
+    setIsWishlistLoading(true);
+
+    try {
+      const token = user?.token;
+      if (!token) {
+        openLoginModal();
+        toast.error(t("auth.loginRequired"));
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("product_id", mergedData.id);
+
+      const endpoint = isWishlisted ? "/wishlist-delete" : "/wishlist/create";
+
+      const response = await axios.post(
+        `${import.meta.env.VITE_API_BASE_URL}${endpoint}`,
+        formData,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "multipart/form-data",
+          },
+        }
+      );
+
+      if (response.status === 200 || response.status === 201) {
+        const nextState = !isWishlisted;
+        setIsWishlisted(nextState);
+        window.dispatchEvent(new Event("wishlistUpdated"));
+        toast.success(nextState ? t("common.addToWishlist") : t("common.removeFromWishlist"));
+      } else {
+        throw new Error(`API returned status: ${response.status}`);
+      }
+    } catch (error) {
+      console.error("Error updating wishlist:", error);
+
+      if (error.response?.status === 401) {
+        toast.error(t("auth.loginFailed"));
+        openLoginModal();
+      } else if (error.response?.status === 404) {
+        toast.error(t("errors.productNotFound"));
+      } else if (error.response?.status === 500) {
+        toast.error(t("errors.somethingWentWrong"));
+      } else {
+        toast.error(t("common.tryAgain"));
+      }
+    } finally {
+      setIsWishlistLoading(false);
+    }
+  }, [mergedData?.id, isWishlisted, isWishlistLoading, user, openLoginModal, t]);
 
   const shouldShowLoader = loading && !offerData;
   const shouldShowError = error && !offerData;
@@ -243,13 +466,13 @@ const OfferDetails = () => {
             <button
               type="button"
               onClick={fetchOffer}
-              className="bg-primary text-white px-6 py-3 rounded-md hover:bg-primary/80 transition-colors"
+              className="bg-gray-900 text-white px-6 py-3 rounded-lg hover:bg-gray-800 transition-colors"
             >
               Try Again
             </button>
             <Link
               to="/offers"
-              className="border border-gray-300 text-gray-700 px-6 py-3 rounded-md hover:bg-gray-50 transition-colors"
+              className="border border-gray-300 text-gray-700 px-6 py-3 rounded-lg hover:bg-gray-50 transition-colors"
             >
               Back to Offers
             </Link>
@@ -259,41 +482,45 @@ const OfferDetails = () => {
     );
   }
 
-  const summaryHtml = mergedData?.short_description || highlightedProduct?.short_description || "";
-  const discount = mergedData?.discount || 0;
+  const summaryHtml = mergedData?.description || "";
+  const discount = parseFloat(mergedData?.discount) || 0;
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-white">
       <SectionBanner
-        title={mergedData?.offer_name || "Offer Details"}
+        title={mergedData?.title || "Offer Details"}
         subtitle="Exclusive Offer"
       />
 
-      <div className="container px-12 md:px-5 mt-10">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
-          <div className="top-4 self-start mt-20">
+      <div className="container px-4 md:px-6 py-8 md:py-12">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 mt-20">
+          <div className="lg:sticky lg:top-4 self-start">
             <ProductPreview gallery={galleryImages} />
           </div>
 
-          <div className="mt-8 md:mt-20">
+          {/* Offer Summary */}
+          <div className="lg:sticky lg:top-4">
             <OfferSummary
               offerData={mergedData || {}}
-              priceRange={priceRange}
               productCount={offerProducts.length}
               summaryHtml={summaryHtml}
               discount={discount}
-              onAddToCart={offerProducts.length > 0 ? handleAddPrimaryProduct : null}
+              onAddToCart={offerProducts.length > 0 ? handleAddToCart : null}
               isAddingToCart={isAddingToCart}
-              addToCartLabel={t("common.addToCart")}
-              addToCartLoadingLabel={t("common.loading")}
-              isAddToCartDisabled={isPrimaryProductOutOfStock}
-              addToCartDisabledLabel={t("products.productOutOfStock")}
+              addToCartLabel={t("common.addToCart") || "Add Offer to Cart"}
+              addToCartLoadingLabel={t("common.loading") || "Adding..."}
+              isAddToCartDisabled={false}
+              addToCartDisabledLabel={t("products.productOutOfStock") || "Out of Stock"}
+              products={offerProducts}
+              isWishlisted={isWishlisted}
+              onWishlistToggle={handleWishlistToggle}
+              isWishlistLoading={isWishlistLoading}
             />
           </div>
         </div>
       </div>
 
-      <div className="bg-white">
+      <div className="bg-gray-50">
         <NewsLetter />
       </div>
     </div>

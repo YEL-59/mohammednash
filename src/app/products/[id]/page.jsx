@@ -90,7 +90,7 @@ const ProductDetailsPage = () => {
   if (loading) {
     return (
       <div className="container py-20 text-center">
-        <Loader/>
+        <Loader />
       </div>
     );
   }
@@ -155,7 +155,7 @@ const ProductDetailsPage = () => {
       <div className="pt-16 lg:pt-24 bg-white">
         <RelatedProducts
           productId={productId}
-          categoryId={product.data?.category_id}
+          id={product.data?.category_id}
         />
       </div>
 

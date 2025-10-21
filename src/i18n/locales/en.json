@@ -464,5 +464,15 @@
     "mostReadTitle": "Most",
     "mostReadSubtitle": "Read",
     "showingPosts": "Showing {{start}}-{{end}} of {{total}} posts"
+  },
+  "otpVerify": {
+    "title": "Verify OTP",
+    "description": "Enter the 6-digit code sent to your email address.",
+    "otpLabel": "OTP",
+    "verifyButton": "Verify OTP",
+    "incompleteOtp": "Please enter a complete 6-digit OTP.",
+    "success": "OTP verified. Account created successfully!",
+    "invalidOtp": "Invalid OTP or expired.",
+    "error": "Failed to verify OTP. Try again."
   }
 }
