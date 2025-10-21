@@ -1,4 +1,4 @@
-import React, { useState, useCallback, memo } from 'react';
+import { useState, useCallback, memo } from 'react';
 import { ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 
 const ProductGallery = memo(({ gallery = [] }) => {

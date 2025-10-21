@@ -39,10 +39,7 @@ const navLinks = [
   { href: "/contact", labelKey: "nav.contact" },
 ];
 
-const languages = [
-  { code: "EN", label: "English", flag: "🇺🇸" },
-  { code: "AR", label: "العربية السعودية", flag: "🇸🇦" },
-];
+
 
 const PRIMARY_COLOR = "#CFA54B";
 const PRIMARY_LIGHT = "#222222";
@@ -63,12 +60,9 @@ export default function Navbar() {
 
   const getWishlistCount = async () => {
     if (typeof window === 'undefined' || !user) return 0;
-
     try {
       const token = localStorage.getItem("auth_user");
-
       if (!token) return 0;
-
       const res = await axios.get(`${API_BASE_URL}/wishlist`, {
         headers: {
           "Authorization": `Bearer ${JSON.parse(token).token}`,
@@ -441,17 +435,6 @@ export default function Navbar() {
 
             {/* Mobile Icons and Menu Toggle */}
             <div className="flex items-center gap-2 xl:hidden relative z-[160]">
-              {/* Mobile Search Icon */}
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Search"
-                className="sm:hidden hover:opacity-80 relative z-[60]"
-                style={{ color: isMobileMenuOpen ? "white" : "#18181b" }}
-              >
-                <Search className="h-5 w-5" />
-              </Button>
-
               {/* Mobile Cart Icon */}
               {user ? (
                 <Button asChild variant="ghost" size="icon" aria-label="Shopping Cart" style={{ color: isMobileMenuOpen ? "white" : "#18181b" }} className="sm:hidden relative z-[60] hover:opacity-80">

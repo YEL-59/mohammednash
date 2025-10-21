@@ -8,104 +8,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useLoginModal } from "@/context/LoginModalContext";
 import axios from "axios";
 import { useTranslation } from "react-i18next";
-
-// Custom hook for cart operations
-const useCart = () => {
-  const { user } = useAuth();
-  const { openLoginModal } = useLoginModal();
-
-  const getAuthToken = useCallback(() => {
-    try {
-      const authUser = localStorage.getItem("auth_user");
-      return authUser ? JSON.parse(authUser).token : null;
-    } catch (error) {
-      return null;
-    }
-  }, []);
-
-  const addToCart = useCallback(async (product, quantity) => {
-    if (!user) {
-      openLoginModal();
-      return false;
-    }
-
-    if (!product?.data?.id) {
-      toast.error(t("products.productNotFound"));
-      return false;
-    }
-
-    const token = getAuthToken();
-    if (!token) {
-      openLoginModal();
-      return false;
-    }
-
-    try {
-      // Check if product exists in cart
-      const cartResponse = await axios.get(
-        `${import.meta.env.VITE_API_BASE_URL}/cart-items`,
-        {
-          headers: {
-            "Authorization": `Bearer ${token}`,
-            "Content-Type": "application/json"
-          }
-        }
-      );
-
-      if (cartResponse.data.status && Array.isArray(cartResponse.data.data)) {
-        const existingItem = cartResponse.data.data.find(
-          item => item.product?.id === product.data.id
-        );
-
-        if (existingItem) {
-          toast.error(t("cart.itemAlreadyInCart"));
-          return false;
-        }
-      }
-
-      // Add to cart
-      const response = await axios.post(
-        `${import.meta.env.VITE_API_BASE_URL}/add-to-cart/product`,
-        {
-          product_id: product.data.id,
-          quantity: quantity
-        },
-        {
-          headers: {
-            "Authorization": `Bearer ${token}`,
-            "Content-Type": "application/json"
-          }
-        }
-      );
-
-      if (response.data.status) {
-        toast.success(
-          t("home.addedToCart", { name: product?.data?.product_name || t("products.productDetails"), quantity })
-        );
-
-        // Dispatch cart update event
-        window.dispatchEvent(new Event('cartUpdated'));
-        return true;
-      } else {
-        toast.error(response.data.message || t("home.addToCartFailed"));
-        return false;
-      }
-    } catch (error) {
-      console.error("Error adding to cart:", error);
-      if (error.response?.status === 401) {
-        toast.error(t("auth.loginFailed"));
-        openLoginModal();
-      } else if (error.response?.data?.message) {
-        toast.error(error.response.data.message);
-      } else {
-        toast.error(t("home.addToCartFailed"));
-      }
-      return false;
-    }
-  }, [user, openLoginModal, getAuthToken]);
-
-  return { addToCart };
-};
+import useCartActions from "@/hooks/use-cart-actions";
 
 const ProductInfo = ({ product }) => {
   const { t } = useTranslation();
@@ -114,7 +17,7 @@ const ProductInfo = ({ product }) => {
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [isWishlistLoading, setIsWishlistLoading] = useState(false);
 
-  const { addToCart } = useCart();
+  const { addToCart } = useCartActions();
   const { user } = useAuth();
   const { openLoginModal } = useLoginModal();
 

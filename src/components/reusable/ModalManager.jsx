@@ -6,10 +6,12 @@ import Login from "../login/Login";
 import Register from "../register/Register";
 import ForgotPassword from "../forgotPassword/ForgotPassword";
 import { useLoginModal } from "@/context/LoginModalContext";
+import { useTranslation } from "react-i18next";
 
 const ModalManager = ({ openModalType = null, onModalClose }) => {
   const [modalType, setModalType] = useState(openModalType);
   const { isLoginModalOpen, closeLoginModal } = useLoginModal();
+  const { t } = useTranslation();
 
   useEffect(() => {
     setModalType(openModalType);
@@ -35,7 +37,7 @@ const ModalManager = ({ openModalType = null, onModalClose }) => {
     <>
       {/* Login Modal */}
       <ReusableModal
-        title="Login"
+        title={t("auth.login")}
         className="bg-heading text-white cursor-pointer"
         open={modalType === "login"}
         onOpenChange={(open) => {
@@ -55,7 +57,7 @@ const ModalManager = ({ openModalType = null, onModalClose }) => {
 
       {/* Register Modal */}
       <ReusableModal
-        title="Register"
+        title={t("auth.register")}
         className="bg-white text-heading border border-primary hidden"
         open={modalType === "register"}
         onOpenChange={(open) => setModalType(open ? "register" : null)}
@@ -68,7 +70,7 @@ const ModalManager = ({ openModalType = null, onModalClose }) => {
 
       {/* Forgot Password Modal */}
       <ReusableModal
-        title="Forgot Password"
+        title={t("auth.forgotPassword")}
         className="bg-white text-heading border border-primary hidden"
         open={modalType === "forgot"}
         onOpenChange={(open) => setModalType(open ? "forgot" : null)}

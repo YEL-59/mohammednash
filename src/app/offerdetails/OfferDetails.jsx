@@ -1,57 +1,15 @@
 import { useParams, useLocation, Link } from "react-router-dom";
 import { useEffect, useState, useMemo, useCallback } from "react";
 import axios from "axios";
-import { MoveRight, ShoppingBag } from "lucide-react";
+import { ShoppingCart } from "lucide-react";
+import { toast } from "sonner";
+import { useTranslation } from "react-i18next";
 
 import SectionBanner from "@/components/reusable/SectionBanner";
-import ProductGallery from "@/components/products/ProductGallery";
 import Loader from "@/components/reusable/Loader";
 import NewsLetter from "@/components/home/NewsLetter";
-import ProductCard from "@/components/products/ProductCard";
-
-const buildGallery = (offerData = {}, offerProducts = []) => {
-  const seen = new Set();
-  const images = [];
-
-  const pushImage = (src) => {
-    if (!src || typeof src !== "string") return;
-    const trimmed = src.trim();
-    if (!trimmed || seen.has(trimmed)) return;
-    seen.add(trimmed);
-    images.push({ image_path: trimmed });
-  };
-
-  pushImage(offerData.image);
-
-  offerProducts.forEach((item) => {
-    const product = item?.product;
-    if (!product) return;
-
-    const gallery = Array.isArray(product.gallery_images)
-      ? product.gallery_images
-      : [];
-
-    if (gallery.length > 0) {
-      gallery.forEach((image) => {
-        if (!image) return;
-        if (typeof image === "object") {
-          pushImage(image.image_path || image.url);
-        } else {
-          pushImage(image);
-        }
-      });
-      return;
-    }
-
-    pushImage(product.product_image);
-  });
-
-  if (images.length === 0) {
-    images.push({ image_path: offerData.image || "/images/placeholder.jpg" });
-  }
-
-  return images;
-};
+import ProductPreview from "./ProductPreview";
+import useCartActions from "@/hooks/use-cart-actions";
 
 const derivePriceRange = (offerProducts = []) => {
   const prices = offerProducts
@@ -87,52 +45,75 @@ const derivePriceRange = (offerProducts = []) => {
   };
 };
 
-const OfferSummary = ({ offerData, priceRange, productCount, summaryHtml }) => (
+const OfferSummary = ({
+  offerData,
+  priceRange,
+  productCount,
+  summaryHtml,
+  discount,
+  onAddToCart,
+  isAddingToCart,
+  addToCartLabel,
+  addToCartLoadingLabel,
+  isAddToCartDisabled,
+  addToCartDisabledLabel,
+}) => (
   <div className="space-y-6">
     <div className="space-y-4">
       <h1 className="text-3xl lg:text-4xl font-semibold text-gray-900 leading-tight">
-        {offerData.offer_name || "Offer Details"}
+        {offerData.title || "Offer Details"}
       </h1>
       {summaryHtml && (
         <div
-          className="text-lg text-gray-600 leading-relaxed"
-          dangerouslySetInnerHTML={{ __html: summaryHtml }}
+        className="text-lg text-gray-600 leading-relaxed"
+        dangerouslySetInnerHTML={{ __html: summaryHtml }}
         />
       )}
+      <div className="flex gap-3 items-center">
+        <h1 className="text-2xl font-bold">KWD : {offerData.total_price}</h1>
+        {discount && (
+          <div className="px-2 py-1 bg-red-100 text-red-800 text-sm font-medium rounded w-24">
+            {`Save ${discount}%`}
+          </div>
+        )}
+      </div>
+      <hr />
+      <h1 className="text-gray-800 font-medium">Brand : <span>Alluredevine</span></h1>
     </div>
 
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <div className="p-5 bg-white border border-gray-200 rounded-lg shadow-sm">
-        <p className="text-sm font-medium text-gray-500">Products included</p>
-        <p className="text-3xl font-semibold text-gray-900 mt-1">{productCount}</p>
-      </div>
-      {priceRange && (
-        <div className="p-5 bg-white border border-gray-200 rounded-lg shadow-sm">
-          <p className="text-sm font-medium text-gray-500">Price range</p>
-          <p className="text-2xl font-semibold text-gray-900 mt-1">
-            KWD {priceRange.min.toFixed(3)}
-            {priceRange.min !== priceRange.max && (
-              <span className="text-base font-medium text-gray-500"> — KWD {priceRange.max.toFixed(3)}</span>
-            )}
-          </p>
-        </div>
-      )}
-    </div>
 
     <div className="flex flex-wrap gap-3 pt-2">
-      <Link
-        to="/offers"
-        className="inline-flex items-center gap-2 px-5 py-2 rounded-full border border-gray-200 text-gray-700 hover:border-[#cfa54b] hover:text-[#cfa54b] transition-colors"
-      >
-        Back to offers
-      </Link>
-      {productCount > 0 && (
-        <a
-          href="#offer-products"
-          className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-accent-foreground text-accent hover:bg-accent-foreground/90 transition-colors"
-        >
-          Explore products <MoveRight className="w-4 h-4" />
-        </a>
+      {productCount > 0 && onAddToCart && (
+        <div className="flex flex-col sm:flex-row gap-4">
+          <button
+            onClick={onAddToCart}
+            disabled={isAddingToCart || isAddToCartDisabled}
+            className={`
+              flex-1 max-w-52 h-14 text-lg font-semibold 
+              flex items-center justify-center gap-2 
+              bg-foreground text-white 
+              rounded-none transition-all duration-200
+              hover:scale-[1.02] hover:bg-foreground/90
+              active:scale-[0.98]
+              cursor-pointer
+              disabled:bg-gray-300 disabled:cursor-not-allowed
+            `}
+          >
+            {isAddingToCart ? (
+              <div className="flex items-center gap-2">
+                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <span>{addToCartLoadingLabel}</span>
+              </div>
+            ) : isAddToCartDisabled ? (
+              <span>{addToCartDisabledLabel}</span>
+            ) : (
+              <div className="flex items-center gap-2 px-6">
+                <ShoppingCart className="w-5 h-5" />
+                <span>{addToCartLabel}</span>
+              </div>
+            )}
+          </button>
+        </div>
       )}
     </div>
   </div>
@@ -142,11 +123,15 @@ const OfferDetails = () => {
   const { id } = useParams();
   const location = useLocation();
   const preload = location.state?.offer || null;
+  const { t } = useTranslation();
+  const { addToCart } = useCartActions();
 
   const [offerData, setOfferData] = useState(preload);
   const [loading, setLoading] = useState(!preload);
   const [error, setError] = useState(null);
+  const [isAddingToCart, setIsAddingToCart] = useState(false);
 
+  // Use the hook unconditionally
   const fetchOffer = useCallback(async () => {
     if (!id) {
       setError("Offer ID is required");
@@ -161,9 +146,8 @@ const OfferDetails = () => {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000);
 
-      const response = await axios.post(
-        `${import.meta.env.VITE_API_BASE_URL}/get-offer-details`,
-        { id },
+      const response = await axios.get(
+        `${import.meta.env.VITE_API_BASE_URL}/get-offers-details/${id}`,
         {
           signal: controller.signal,
           timeout: 10000,
@@ -192,7 +176,55 @@ const OfferDetails = () => {
     fetchOffer();
   }, [fetchOffer]);
 
-  if (loading && !offerData) {
+  const mergedData = offerData || preload;
+  const offerProducts = Array.isArray(mergedData?.products) ? mergedData.products : [];
+
+  // Build gallery from offer products
+  const galleryImages = useMemo(() => {
+    if (!offerProducts || offerProducts.length === 0) {
+      return [{ image: "/images/placeholder.jpg" }];
+    }
+
+    return offerProducts.map(product => ({
+      image: product.image || "/images/placeholder.jpg",
+      name: product.name || ""
+    }));
+  }, [offerProducts]);
+
+  const highlightedProduct = offerProducts[0]?.product || null;
+
+  const priceRange = useMemo(() => derivePriceRange(offerProducts), [offerProducts]);
+  const primaryInventoryQuantity = highlightedProduct?.inventory?.quantity;
+  const isPrimaryProductOutOfStock = typeof primaryInventoryQuantity === "number" && primaryInventoryQuantity <= 0;
+
+  const handleAddPrimaryProduct = useCallback(async () => {
+    if (!highlightedProduct) {
+      toast.error(t("products.productNotFound"));
+      return;
+    }
+
+    if (isPrimaryProductOutOfStock) {
+      toast.error(t("products.productOutOfStock"));
+      return;
+    }
+
+    if (isAddingToCart) {
+      return;
+    }
+
+    setIsAddingToCart(true);
+
+    try {
+      await addToCart(highlightedProduct, 1);
+    } finally {
+      setIsAddingToCart(false);
+    }
+  }, [highlightedProduct, isPrimaryProductOutOfStock, addToCart, t, isAddingToCart]);
+
+  const shouldShowLoader = loading && !offerData;
+  const shouldShowError = error && !offerData;
+
+  if (shouldShowLoader) {
     return (
       <div className="container py-20 text-center">
         <Loader />
@@ -200,7 +232,7 @@ const OfferDetails = () => {
     );
   }
 
-  if (error && !offerData) {
+  if (shouldShowError) {
     return (
       <div className="container py-20 text-center">
         <div className="max-w-md mx-auto">
@@ -227,15 +259,8 @@ const OfferDetails = () => {
     );
   }
 
-  const mergedData = offerData || preload;
-  const offerProducts = Array.isArray(mergedData?.products) ? mergedData.products : [];
-  const galleryImages = useMemo(() => buildGallery(mergedData || {}, offerProducts), [mergedData, offerProducts]);
-  const priceRange = useMemo(() => derivePriceRange(offerProducts), [offerProducts]);
-
-  const highlightedProduct = offerProducts[0]?.product;
-  const descriptionHtml = mergedData?.description || highlightedProduct?.description || "";
-  const additionalDescriptionHtml = highlightedProduct?.additional_description || "";
   const summaryHtml = mergedData?.short_description || highlightedProduct?.short_description || "";
+  const discount = mergedData?.discount || 0;
 
   return (
     <div className="min-h-screen">
@@ -247,7 +272,7 @@ const OfferDetails = () => {
       <div className="container px-12 md:px-5 mt-10">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
           <div className="top-4 self-start mt-20">
-            <ProductGallery gallery={galleryImages} />
+            <ProductPreview gallery={galleryImages} />
           </div>
 
           <div className="mt-8 md:mt-20">
@@ -256,65 +281,15 @@ const OfferDetails = () => {
               priceRange={priceRange}
               productCount={offerProducts.length}
               summaryHtml={summaryHtml}
+              discount={discount}
+              onAddToCart={offerProducts.length > 0 ? handleAddPrimaryProduct : null}
+              isAddingToCart={isAddingToCart}
+              addToCartLabel={t("common.addToCart")}
+              addToCartLoadingLabel={t("common.loading")}
+              isAddToCartDisabled={isPrimaryProductOutOfStock}
+              addToCartDisabledLabel={t("products.productOutOfStock")}
             />
           </div>
-        </div>
-
-        {(descriptionHtml || additionalDescriptionHtml) && (
-          <div className="mt-16 lg:mt-24 mb-16 lg:mb-24 space-y-16">
-            {descriptionHtml && (
-              <section>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">Offer Details</h2>
-                <div
-                  className="text-gray-700 leading-relaxed prose prose-sm"
-                  dangerouslySetInnerHTML={{ __html: descriptionHtml }}
-                />
-              </section>
-            )}
-
-            {additionalDescriptionHtml && (
-              <section>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">Additional Information</h2>
-                <div
-                  className="text-gray-700 leading-relaxed prose prose-sm"
-                  dangerouslySetInnerHTML={{ __html: additionalDescriptionHtml }}
-                />
-              </section>
-            )}
-          </div>
-        )}
-      </div>
-
-      <div className="pt-16 lg:pt-24 bg-white" id="offer-products">
-        <div className="container px-12 md:px-5">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-bold text-gray-900">Products in this Offer</h2>
-            <Link
-              to="/products"
-              className="inline-flex items-center gap-2 text-sm font-medium text-[#cfa54b] hover:text-[#b8943f]"
-            >
-              Browse all products <MoveRight className="w-4 h-4" />
-            </Link>
-          </div>
-
-          {offerProducts.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {offerProducts.map((item) => (
-                item?.product ? (
-                  <ProductCard
-                    key={item.product?.id || item.id}
-                    product={item.product}
-                  />
-                ) : null
-              ))}
-            </div>
-          ) : (
-            <div className="text-center py-16 border border-dashed border-gray-300 rounded-lg">
-              <ShoppingBag className="mx-auto h-12 w-12 text-gray-400 mb-3" />
-              <h3 className="text-xl font-medium text-gray-700">No products found</h3>
-              <p className="text-gray-500 mt-2">This offer currently has no products.</p>
-            </div>
-          )}
         </div>
       </div>
 

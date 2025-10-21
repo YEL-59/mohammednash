@@ -15,10 +15,9 @@ const CARDS_TO_SHOW = 2;
 const OffersPage = () => {
   const { data: offers, loading, error } = useFetch("/get-all-offers");
   const [start, setStart] = useState(0);
-  const [direction, setDirection] = useState(0); // 0: right, 1: left
+  const [direction, setDirection] = useState(0); 
   const { t } = useTranslation();
 
-  // Looping carousel logic for 3 cards
   const total = offers?.data?.length || 0;
   const visibleOffers = [];
   for (let i = 0; i < CARDS_TO_SHOW; i++) {
@@ -140,7 +139,7 @@ const OffersPage = () => {
             {/* Title and Arrows */}
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-3">
-                <Title title={t("home.mostAvailedOffers")} subtitle={t("offers.title")} />
+                <Title title={t("home.mostAvailed")} subtitle={t("home.offersTitle")} />
               </div>
               <div className="flex gap-2">
                 <Button
@@ -265,7 +264,7 @@ const OffersPage = () => {
 
           {/* Mobile View - Original Grid Layout */}
           <div className="lg:hidden">
-            <Title title={t("home.mostAvailedOffers")} subtitle={t("offers.title")} />
+            <Title title={t("home.mostAvailed")} subtitle={t("home.offersTitle")} />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-[40px]">
               {offers?.data?.map((offer, index) => (
                 <div key={index} className="relative group bg-gray-100 overflow-hidden">

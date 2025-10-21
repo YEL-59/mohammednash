@@ -8,8 +8,8 @@ const LanguageContext = createContext(undefined);
 
 export const LanguageProvider = ({ children }) => {
   const languages = [
-    { code: "en", name: "English", flag: "🇺🇸" },
     { code: "ar", name: "العربية", flag: "🇸🇦" },
+    { code: "en", name: "English", flag: "🇺🇸" },
   ];
 
   // Initialize with default language to prevent hydration mismatch
