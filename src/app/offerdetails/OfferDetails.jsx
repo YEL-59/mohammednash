@@ -1,7 +1,7 @@
 import { useParams, useLocation, Link } from "react-router-dom";
 import { useEffect, useState, useMemo, useCallback } from "react";
 import axios from "axios";
-import { ShoppingCart, ArrowLeft, Share2, Heart, Shield, Truck, Clock, CheckCircle } from "lucide-react";
+import { ShoppingCart, Share2, Heart } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 
@@ -12,60 +12,30 @@ import ProductPreview from "./ProductPreview";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/context/AuthContext";
 import { useLoginModal } from "@/context/LoginModalContext";
+import useCartActions from "@/hooks/use-cart-actions";
 
-// Utility function to derive price range
-const derivePriceRange = (offerProducts = []) => {
-  const prices = offerProducts
-    .map((item) => {
-      const product = item?.product;
-      if (!product) return null;
 
-      const discount = Number(product.discount_price);
-      const regular = Number(product.regular_price);
+const ProductList = ({ products = [] }) => {
+  const { t } = useTranslation();
 
-      if (!Number.isNaN(discount) && discount > 0) {
-        if (!Number.isNaN(regular) && regular > 0) {
-          return Math.min(discount, regular);
-        }
-        return discount;
-      }
-
-      if (!Number.isNaN(regular) && regular > 0) {
-        return regular;
-      }
-
-      return null;
-    })
-    .filter((value) => value !== null);
-
-  if (!prices.length) {
-    return null;
-  }
-
-  return {
-    min: Math.min(...prices),
-    max: Math.max(...prices),
-  };
-};
-
-// Product List Component
-const ProductList = ({ products = [] }) => (
-  <div className="space-y-4">
-    <h3 className="text-lg font-semibold text-gray-900">Products Included in this Offer</h3>
-    <div className="grid gap-3">
-      {products.map((product, index) => (
-        <div key={index} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
-          <img
-            src={product.image}
-            alt={product.name}
-            className="w-12 h-12 object-cover rounded-md"
-          />
-          <span className="text-sm font-medium text-gray-700">{product.name}</span>
-        </div>
-      ))}
+  return (
+    <div className="space-y-4">
+      <h3 className="text-lg font-semibold text-gray-900">{t("offers.productsInOffer")}</h3>
+      <div className="grid gap-3">
+        {products.map((product, index) => (
+          <div key={index} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+            <img
+              src={product.image}
+              alt={product.name}
+              className="w-12 h-12 object-cover rounded-md"
+            />
+            <span className="text-sm font-medium text-gray-700">{product.name}</span>
+          </div>
+        ))}
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 
 // Main Offer Summary Component
@@ -86,6 +56,7 @@ const OfferSummary = ({
   isWishlistLoading
 }) => {
   const [isSharing, setIsSharing] = useState(false);
+  const { t } = useTranslation();
 
   const handleShare = async () => {
     setIsSharing(true);
@@ -98,7 +69,7 @@ const OfferSummary = ({
         });
       } else {
         await navigator.clipboard.writeText(window.location.href);
-        toast.success("Link copied to clipboard!");
+        toast.success(t("products.linkCopied"));
       }
     } catch (error) {
       console.log('Sharing cancelled');
@@ -113,7 +84,7 @@ const OfferSummary = ({
       <div className="flex justify-between items-start">
         <div className="flex-1">
           <h1 className="text-2xl md:text-3xl font-bold text-gray-900 leading-tight">
-            {offerData.title || "Offer Details"}
+            {offerData.title || t("offers.offerDetails")}
           </h1>
         </div>
 
@@ -159,13 +130,13 @@ const OfferSummary = ({
           </div>
           {discount > 0 && (
             <div className="px-2 py-1 bg-red-100 text-red-800 text-sm font-medium rounded">
-              Save {discount}%
+              {t("products.savePercent", { percent: discount })}
             </div>
           )}
         </div>
         {discount > 0 && (
           <p className="text-sm text-gray-600">
-            You save KWD {(parseFloat(offerData.total_price) - parseFloat(offerData.discount_price)).toFixed(2)}
+            {t("products.youSave", { amount: (parseFloat(offerData.total_price) - parseFloat(offerData.discount_price)).toFixed(2) })}
           </p>
         )}
       </div>
@@ -174,9 +145,9 @@ const OfferSummary = ({
 
       {/* Product Count */}
       <div className="flex items-center gap-2 text-sm text-gray-600">
-        <span className="font-medium">{productCount} products</span>
+        <span className="font-medium">{t("offers.productsLabel", { count: productCount })}</span>
         <span>•</span>
-        <span>Brand: Alluredevine</span>
+        <span>{t("products.brand")}: {offerData.brand || "Alluredevine"}</span>
       </div>
 
 
@@ -228,6 +199,7 @@ const OfferDetails = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { openLoginModal } = useLoginModal();
+  const { addToCart } = useCartActions();
 
   const [offerData, setOfferData] = useState(preload);
   const [loading, setLoading] = useState(!preload);
@@ -238,7 +210,7 @@ const OfferDetails = () => {
 
   const fetchOffer = useCallback(async () => {
     if (!id) {
-      setError("Offer ID is required");
+      setError(t("offers.offerIdRequired"));
       setLoading(false);
       return;
     }
@@ -277,7 +249,7 @@ const OfferDetails = () => {
           setIsWishlisted(Boolean(response.data.data.is_wishlisted));
         }
       } else {
-        throw new Error(response.data?.message || "Failed to load offer details");
+        throw new Error(response.data?.message || t("errors.offerNotFound"));
       }
     } catch (err) {
       const errorMessage = axios.isAxiosError(err)
@@ -288,7 +260,7 @@ const OfferDetails = () => {
     } finally {
       setLoading(false);
     }
-  }, [id, user?.token]);
+  }, [id, user?.token, t]);
 
   useEffect(() => {
     if (!preload) {
@@ -313,13 +285,7 @@ const OfferDetails = () => {
 
 
   const handleAddToCart = useCallback(async () => {
-    if (!user) {
-      openLoginModal();
-      toast.error(t("auth.loginRequired"));
-      return;
-    }
-
-    if (!mergedData) {
+    if (!mergedData?.id) {
       toast.error(t("products.productNotFound"));
       return;
     }
@@ -329,54 +295,20 @@ const OfferDetails = () => {
     }
 
     setIsAddingToCart(true);
-
     try {
-      const token = user?.token;
-      if (!token) {
-        openLoginModal();
-        toast.error(t("auth.loginRequired"));
-        return;
-      }
-
-      // Use offer id as product_id for the cart
-      const response = await axios.post(
-        `${import.meta.env.VITE_API_BASE_URL}/add-to-cart/product`,
+      await addToCart(
         {
-          product_id: mergedData.id,
-          quantity: 1,
+          id: mergedData.id,
+          product_name: mergedData.title || mergedData.name || "",
+          p_type: mergedData.p_type || "offer",
         },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-        }
+        1,
+        { productType: "offer" },
       );
-
-      if (response.data.status) {
-        toast.success(t("home.addedToCart", {
-          name: mergedData.title || "Offer",
-          quantity: 1,
-        }));
-        window.dispatchEvent(new Event("cartUpdated"));
-      } else {
-        toast.error(response.data.message || t("home.addToCartFailed"));
-      }
-    } catch (error) {
-      console.error("Error adding offer to cart:", error);
-
-      if (error.response?.status === 401) {
-        toast.error(t("auth.loginFailed"));
-        openLoginModal();
-      } else if (error.response?.data?.message) {
-        toast.error(error.response.data.message);
-      } else {
-        toast.error(t("home.addToCartFailed"));
-      }
     } finally {
       setIsAddingToCart(false);
     }
-  }, [mergedData, user, openLoginModal, t, isAddingToCart]);
+  }, [mergedData, isAddingToCart, addToCart, t]);
 
   const handleWishlistToggle = useCallback(async () => {
     if (!user) {
@@ -460,21 +392,21 @@ const OfferDetails = () => {
       <div className="container py-20 text-center">
         <div className="max-w-md mx-auto">
           <div className="text-red-500 text-6xl mb-4">⚠️</div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">Offer Not Found</h2>
-          <p className="text-gray-600 mb-6">{error || "The offer you're looking for doesn't exist."}</p>
+          <h2 className="text-2xl font-bold text-gray-900 mb-4">{t("errors.offerNotFound")}</h2>
+          <p className="text-gray-600 mb-6">{error || t("errors.pleaseTryAgain")}</p>
           <div className="flex gap-3 justify-center">
             <button
               type="button"
               onClick={fetchOffer}
               className="bg-gray-900 text-white px-6 py-3 rounded-lg hover:bg-gray-800 transition-colors"
             >
-              Try Again
+              {t("common.tryAgain")}
             </button>
             <Link
               to="/offers"
               className="border border-gray-300 text-gray-700 px-6 py-3 rounded-lg hover:bg-gray-50 transition-colors"
             >
-              Back to Offers
+              {t("common.backToOffers")}
             </Link>
           </div>
         </div>
@@ -488,14 +420,17 @@ const OfferDetails = () => {
   return (
     <div className="min-h-screen bg-white">
       <SectionBanner
-        title={mergedData?.title || "Offer Details"}
-        subtitle="Exclusive Offer"
+        title={mergedData?.title || t("offers.offerDetails")}
+        subtitle={t("offers.exclusiveOffer")}
       />
 
       <div className="container px-4 md:px-6 py-8 md:py-12">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 mt-20">
           <div className="lg:sticky lg:top-4 self-start">
-            <ProductPreview gallery={galleryImages} />
+            <ProductPreview
+              gallery={galleryImages}
+              mainImage={mergedData?.image}
+            />
           </div>
 
           {/* Offer Summary */}

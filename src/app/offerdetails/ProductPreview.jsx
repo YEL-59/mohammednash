@@ -1,14 +1,39 @@
-import { useState, useCallback, memo } from "react";
+import { useState, useCallback, memo, useMemo } from "react";
 import { ZoomIn, ZoomOut, RotateCcw } from "lucide-react";
 
-const ProductPreview = memo(({ gallery = [] }) => {
+const ProductPreview = memo(({ gallery = [], mainImage = null }) => {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [zoom, setZoom] = useState(1);
   const [position, setPosition] = useState({ x: 50, y: 50 });
   const [isZoomed, setIsZoomed] = useState(false);
   const [isImageLoading, setIsImageLoading] = useState(true);
 
-  const mainImage = gallery[selectedIndex]?.image || "/images/placeholder.jpg";
+  // Combine main image with gallery images
+  const allImages = useMemo(() => {
+    const images = [];
+
+    // Add main image first if available
+    if (mainImage) {
+      images.push({
+        image: mainImage,
+        name: "Main Offer Image"
+      });
+    }
+
+    // Add gallery images
+    if (gallery && gallery.length > 0) {
+      images.push(...gallery);
+    }
+
+    // If no images at all, use placeholder
+    if (images.length === 0) {
+      return [{ image: "/images/placeholder.jpg", name: "Placeholder" }];
+    }
+
+    return images;
+  }, [mainImage, gallery]);
+
+  const currentImage = allImages[selectedIndex];
 
   const handleThumbnailClick = useCallback((index) => {
     setSelectedIndex(index);
@@ -51,7 +76,7 @@ const ProductPreview = memo(({ gallery = [] }) => {
     [isZoomed]
   );
 
-  const imageUrls = gallery.map((item) => item.image);
+  const imageUrls = allImages.map((item) => item.image);
 
   return (
     <div className="w-full space-y-6">
@@ -93,18 +118,20 @@ const ProductPreview = memo(({ gallery = [] }) => {
           </div>
         </div>
 
-        <img
-          src={mainImage}
-          alt="Offer preview"
-          className="object-contain transition-transform duration-200 mx-auto my-auto w-full h-full"
-          style={{
-            transform: `scale(${zoom}) translate(${position.x - 50}%, ${position.y - 50}%)`,
-            transformOrigin: `${position.x}% ${position.y}%`,
-          }}
-          loading="lazy"
-          onLoad={() => setIsImageLoading(false)}
-          onError={() => setIsImageLoading(false)}
-        />
+        {currentImage && (
+          <img
+            src={currentImage.image}
+            alt={currentImage.name || "Offer preview"}
+            className="object-contain transition-transform duration-200 mx-auto my-auto w-full h-full"
+            style={{
+              transform: `scale(${zoom}) translate(${position.x - 50}%, ${position.y - 50}%)`,
+              transformOrigin: `${position.x}% ${position.y}%`,
+            }}
+            loading="lazy"
+            onLoad={() => setIsImageLoading(false)}
+            onError={() => setIsImageLoading(false)}
+          />
+        )}
 
         {/* Loading State */}
         {isImageLoading && (
@@ -113,10 +140,11 @@ const ProductPreview = memo(({ gallery = [] }) => {
           </div>
         )}
       </div>
+
       {/* Thumbnail Gallery */}
       {imageUrls.length > 1 && (
         <div className="flex gap-3 overflow-x-auto py-4 scrollbar-hide">
-          {imageUrls.map((image, index) => (
+          {allImages.map((item, index) => (
             <button
               key={index}
               onClick={() => handleThumbnailClick(index)}
@@ -126,8 +154,8 @@ const ProductPreview = memo(({ gallery = [] }) => {
                 }`}
             >
               <img
-                src={image}
-                alt={`Thumbnail ${index + 1}`}
+                src={item.image}
+                alt={item.name || `Thumbnail ${index + 1}`}
                 className="object-cover w-full h-full"
                 loading="lazy"
               />

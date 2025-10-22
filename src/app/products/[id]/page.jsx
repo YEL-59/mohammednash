@@ -146,7 +146,7 @@ const ProductDetailsPage = () => {
             description={description}
             short_description={shortDescription}
             additional_description={additionalDescription}
-            productId={productId}
+            productId={productId}      
           />
         </div>
       </div>

@@ -7,13 +7,14 @@ import { useTranslation } from "react-i18next";
 
 const extractProductMeta = (product) => {
   if (!product) {
-    return { id: null, name: "" };
+    return { id: null, name: "", type: null };
   }
 
   if (product.data && typeof product.data === "object") {
     return {
       id: product.data.id ?? null,
       name: product.data.product_name || product.data.name || "",
+      type: product.data.p_type || product.data.type || null,
     };
   }
 
@@ -21,12 +22,14 @@ const extractProductMeta = (product) => {
     return {
       id: product.product.id ?? product.product.product_id ?? null,
       name: product.product.product_name || product.product.name || "",
+      type: product.product.p_type || product.product.type || product.p_type || null,
     };
   }
 
   return {
     id: product.id ?? product.product_id ?? null,
-    name: product.product_name || product.name || "",
+    name: product.product_name || product.name || product.title || "",
+    type: product.p_type || product.type || null,
   };
 };
 
@@ -44,15 +47,22 @@ const useCartActions = () => {
     }
   }, []);
 
-  const addToCart = useCallback(async (product, quantity = 1) => {
+  const addToCart = useCallback(async (product, quantity = 1, options = {}) => {
+    const { productType: optionProductType } = options;
+
     if (!user) {
       openLoginModal();
       return false;
     }
 
     const meta = extractProductMeta(product);
+    const metaId = meta.id != null ? String(meta.id) : null;
+    const normalizedOptionType = optionProductType ? String(optionProductType).toLowerCase() : null;
+    const normalizedMetaType = meta.type ? String(meta.type).toLowerCase() : null;
+    // Default to "product" unless the caller or payload explicitly flags another cart item type (e.g. offer bundles)
+    const targetType = normalizedOptionType || normalizedMetaType || "product";
 
-    if (!meta.id) {
+    if (!metaId) {
       toast.error(t("products.productNotFound"));
       return false;
     }
@@ -75,9 +85,20 @@ const useCartActions = () => {
       );
 
       if (cartResponse.data.status && Array.isArray(cartResponse.data.data)) {
-        const exists = cartResponse.data.data.find(
-          (item) => item.product?.id === meta.id,
-        );
+        const exists = cartResponse.data.data.find((item) => {
+          const itemId = item.product?.id ?? item.product_id ?? null;
+          if (itemId == null) {
+            return false;
+          }
+
+          const normalizedItemId = String(itemId);
+          if (normalizedItemId !== metaId) {
+            return false;
+          }
+
+          const itemType = item.p_type ? String(item.p_type).toLowerCase() : "product";
+          return itemType === targetType;
+        });
 
         if (exists) {
           toast.error(t("cart.itemAlreadyInCart"));
@@ -90,6 +111,7 @@ const useCartActions = () => {
         {
           product_id: meta.id,
           quantity,
+          ...(targetType !== "product" ? { p_type: targetType } : {}),
         },
         {
           headers: {

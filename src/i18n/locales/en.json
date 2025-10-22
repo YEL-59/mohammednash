@@ -176,7 +176,9 @@
     "exclusiveOffer": "Exclusive Offer",
     "noOffers": "No offers available at the moment",
     "productsInOffer": "Products in this Offer",
-    "exploreProducts": "Explore products"
+    "exploreProducts": "Explore products",
+    "productsLabel": "Products: {{count}}",
+    "offerIdRequired": "Offer ID is required"
   },
   "cart": {
     "title": "Shopping Cart",

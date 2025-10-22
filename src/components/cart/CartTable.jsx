@@ -1,4 +1,3 @@
-"  "
 import { Button } from "@/components/ui/button"
 import { Minus, Plus, Trash2, X, ShoppingCart } from "lucide-react"
 import { useState, useEffect, useCallback } from "react"
@@ -17,6 +16,7 @@ const CartTable = ({ onProductSelect }) => {
   const [isLoading, setIsLoading] = useState(true)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [itemToDelete, setItemToDelete] = useState(null)
+  const [offerImages, setOfferImages] = useState({});
   const navigate = useNavigate()
   const { user } = useAuth()
   const { openLoginModal } = useLoginModal()
@@ -75,6 +75,52 @@ const CartTable = ({ onProductSelect }) => {
     })
   }, [getStoredQuantity])
 
+  // Fetch offer images
+  const fetchOfferImages = useCallback(async (offerIds) => {
+    try {
+      const token = getAuthToken();
+      const offersData = {};
+
+      for (const offerId of offerIds) {
+        try {
+          const response = await axios.get(
+            `${import.meta.env.VITE_API_BASE_URL}/get-offers-details/${offerId}`,
+            {
+              headers: {
+                "Authorization": `Bearer ${token}`,
+                "Content-Type": "application/json"
+              }
+            }
+          );
+
+          if (response.data?.status && response.data?.data?.image) {
+            offersData[offerId] = response.data.data.image;
+          }
+        } catch (error) {
+          console.error(`Error fetching offer ${offerId}:`, error);
+        }
+      }
+
+      setOfferImages(offersData);
+    } catch (error) {
+      console.error('Error fetching offer images:', error);
+    }
+  }, []);
+
+  // Get image URL based on item type
+  const getImageUrl = useCallback((item) => {
+    if (item.p_type === "offer") {
+      // First try to get from offerImages state
+      if (offerImages[item.product_id]) {
+        return offerImages[item.product_id];
+      }
+      // Fallback to product image
+      return item.product?.product_image || "/placeholder.svg";
+    }
+    // Regular product
+    return item.product?.product_image || "/placeholder.svg";
+  }, [offerImages]);
+
   useEffect(() => {
     if (user) {
       loadCartData()
@@ -129,7 +175,18 @@ const CartTable = ({ onProductSelect }) => {
       )
 
       if (response.data.status && Array.isArray(response.data.data)) {
-        setCartItems(applyStoredQuantities(response.data.data))
+        const items = applyStoredQuantities(response.data.data)
+        setCartItems(items)
+
+        // Fetch offer images for offer items
+        const offerIds = items
+          .filter(item => item.p_type === "offer")
+          .map(item => item.product_id)
+          .filter(Boolean);
+
+        if (offerIds.length > 0) {
+          fetchOfferImages(offerIds);
+        }
       } else {
         setCartItems([])
       }
@@ -173,7 +230,7 @@ const CartTable = ({ onProductSelect }) => {
         `${import.meta.env.VITE_API_BASE_URL}/delete-cart`,
         {
           id: cartItemId
-        }, // Empty body
+        },
         {
           headers: {
             "Authorization": `Bearer ${token}`,
@@ -213,10 +270,6 @@ const CartTable = ({ onProductSelect }) => {
     }
   }
 
-
-
-
-
   const handleDeleteClick = (item) => {
     setItemToDelete(item)
     setShowDeleteModal(true)
@@ -224,7 +277,7 @@ const CartTable = ({ onProductSelect }) => {
 
   const handleConfirmDelete = () => {
     if (itemToDelete) {
-      removeItem(itemToDelete.id) // Pass the cart item ID (28 in your example)
+      removeItem(itemToDelete.id)
     }
   }
 
@@ -276,10 +329,11 @@ const CartTable = ({ onProductSelect }) => {
       items: cartItems.map(item => ({
         product_id: item.product?.id,
         product_name: item.product?.product_name,
-        product_image: item.product?.product_image,
+        product_image: getImageUrl(item),
         regular_price: item.product?.regular_price,
         discount_price: item.product?.discount_price,
-        quantity: (getStoredQuantity(item.product?.id) ?? item.quantity) || 1
+        quantity: (getStoredQuantity(item.product?.id) ?? item.quantity) || 1,
+        p_type: item.p_type
       })),
       subtotal,
       deliveryCharge,
@@ -331,17 +385,15 @@ const CartTable = ({ onProductSelect }) => {
     return (
       <div className="mt-[120px] p-8 font-inter min-h-[60vh] flex items-center justify-center">
         <div className="text-center max-w-md mx-auto">
-          {/* Animated Shopping Cart Icon */}
           <div className="relative mb-8">
             <div className="w-32 h-32 mx-auto flex items-center justify-center">
               <ShoppingCart
-                className="w-24 h-24 text-gray-400 animate-bounce "
+                className="w-24 h-24 text-gray-400 animate-bounce"
                 strokeWidth={1}
               />
             </div>
           </div>
 
-          {/* Animated Text */}
           <div className="space-y-4">
             <h2 className="text-3xl font-bold text-gray-800 animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
               {t("cart.cartEmptyTitle", "Your cart is empty")}
@@ -351,7 +403,6 @@ const CartTable = ({ onProductSelect }) => {
             </p>
           </div>
 
-          {/* Animated Button */}
           <div className="mt-8 animate-fade-in-up" style={{ animationDelay: '0.8s' }}>
             <Link
               to="/products"
@@ -363,40 +414,37 @@ const CartTable = ({ onProductSelect }) => {
             </Link>
           </div>
 
-          {/* Decorative Elements */}
-        </div>
-
-        {/* Custom CSS for animations */}
-        <style>{`
-          @keyframes fade-in-up {
-            from {
+          <style>{`
+            @keyframes fade-in-up {
+              from {
+                opacity: 0;
+                transform: translateY(30px);
+              }
+              to {
+                opacity: 1;
+                transform: translateY(0);
+              }
+            }
+            
+            @keyframes float {
+              0%, 100% {
+                transform: translateY(0px);
+              }
+              50% {
+                transform: translateY(-20px);
+              }
+            }
+            
+            .animate-fade-in-up {
+              animation: fade-in-up 0.8s ease-out forwards;
               opacity: 0;
-              transform: translateY(30px);
             }
-            to {
-              opacity: 1;
-              transform: translateY(0);
+            
+            .animate-float {
+              animation: float 3s ease-in-out infinite;
             }
-          }
-          
-          @keyframes float {
-            0%, 100% {
-              transform: translateY(0px);
-            }
-            50% {
-              transform: translateY(-20px);
-            }
-          }
-          
-          .animate-fade-in-up {
-            animation: fade-in-up 0.8s ease-out forwards;
-            opacity: 0;
-          }
-          
-          .animate-float {
-            animation: float 3s ease-in-out infinite;
-          }
-        `}</style>
+          `}</style>
+        </div>
       </div>
     )
   }
@@ -404,10 +452,7 @@ const CartTable = ({ onProductSelect }) => {
   return (
     <div>
       <div className="container">
-        <div
-
-          className="p-3 md:p-[30px] mt-[120px] border shadow-md"
-        >
+        <div className="p-3 md:p-[30px] mt-[120px] border shadow-md">
           <div className="bg-white ">
             {/* Table for md and up */}
             <div className="hidden md:block overflow-x-auto">
@@ -429,11 +474,18 @@ const CartTable = ({ onProductSelect }) => {
                       className="border-b border-gray-100 font-inter text-heading text-sm"
                     >
                       <td className="py-3 pl-3 md:pl-6">
-                        <img
-                          src={item.product?.product_image || "/placeholder.svg"}
-                          alt={item.product?.product_name}
-                          className="w-20 h-20 md:w-28 md:h-24 object-cover rounded border bg-gray-400"
-                        />
+                        <div className="relative">
+                          <img
+                            src={getImageUrl(item)}
+                            alt={item.product?.product_name}
+                            className="w-20 h-20 md:w-28 md:h-24 object-cover rounded border bg-gray-400"
+                          />
+                          {item.p_type === "offer" && (
+                            <div className="absolute top-1 left-1 bg-blue-500 text-white px-2 py-1 rounded text-xs font-medium">
+                              Offer
+                            </div>
+                          )}
+                        </div>
                       </td>
                       <td className="py-3 px-2 md:px-6">
                         <div>
@@ -442,6 +494,11 @@ const CartTable = ({ onProductSelect }) => {
                             onClick={() => handleProductClick(item.product?.id)}
                           >
                             {item.product?.product_name}
+                            {item.p_type === "offer" && (
+                              <span className="inline-block ml-2 bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-medium">
+                                Offer Item
+                              </span>
+                            )}
                           </div>
                           <div className="text-xs md:text-sm text-gray-500">Code: {item.product?.product_code}</div>
                         </div>
@@ -495,10 +552,15 @@ const CartTable = ({ onProductSelect }) => {
             {/* Mobile stacked cards for small screens */}
             <div className="md:hidden space-y-4 p-4">
               {cartItems.map(item => (
-                <div key={item.id} className="border rounded-md p-4 bg-white shadow">
+                <div key={item.id} className="border rounded-md p-4 bg-white shadow relative">
+                  {item.p_type === "offer" && (
+                    <div className="absolute top-2 left-2 bg-blue-500 text-white px-2 py-1 rounded text-xs font-medium z-10">
+                      Offer
+                    </div>
+                  )}
                   <div className="flex gap-4">
                     <img
-                      src={item.product?.product_image || "/placeholder.svg"}
+                      src={getImageUrl(item)}
                       alt={item.product?.product_name}
                       className="w-24 h-24 object-cover rounded border bg-gray-400 flex-shrink-0"
                     />
@@ -508,9 +570,14 @@ const CartTable = ({ onProductSelect }) => {
                         onClick={() => handleProductClick(item.product?.id)}
                       >
                         {item.product?.product_name}
+                        {item.p_type === "offer" && (
+                          <span className="inline-block ml-2 bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-medium">
+                            Offer
+                          </span>
+                        )}
                       </div>
                       <div className="text-gray-500 text-sm mb-2">Code: {item.product?.product_code}</div>
-                      <div className="text-heading font-medium mb-2">${getItemPrice(item)}</div>
+                      <div className="text-heading font-medium mb-2">KWD {getItemPrice(item)}</div>
                       <div className="flex items-center gap-3 mb-2">
                         <Button
                           variant="ghost"
@@ -616,14 +683,21 @@ const CartTable = ({ onProductSelect }) => {
               {itemToDelete && (
                 <div className="flex items-center gap-3 p-3 bg-gray-50 rounded border">
                   <img
-                    src={itemToDelete.product?.product_image || "/placeholder.svg"}
+                    src={getImageUrl(itemToDelete)}
                     alt={itemToDelete.product?.product_name}
                     className="w-12 h-12 object-cover rounded border bg-gray-400"
                   />
                   <div>
-                    <div className="font-medium text-sm">{itemToDelete.product?.product_name}</div>
+                    <div className="font-medium text-sm">
+                      {itemToDelete.product?.product_name}
+                      {itemToDelete.p_type === "offer" && (
+                        <span className="inline-block ml-2 bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-medium">
+                          Offer
+                        </span>
+                      )}
+                    </div>
                     <div className="text-xs text-gray-500">
-                      Qty: {itemToDelete.quantity || 1} × ${getItemPrice(itemToDelete)}
+                      Qty: {itemToDelete.quantity || 1} × KWD {getItemPrice(itemToDelete)}
                     </div>
                   </div>
                 </div>

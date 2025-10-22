@@ -56,21 +56,21 @@ const AllProducts = () => {
   }, [user]);
   // Handle wishlist changes from ProductCard
   const handleWishlistChange = (productId, isInWishlist) => {
-    console.log("AllProducts - handleWishlistChange called with:", productId, isInWishlist);
-    console.log("AllProducts - Current wishlistIds:", wishlistIds);
+    // console.log("AllProducts - handleWishlistChange called with:", productId, isInWishlist);
+    // console.log("AllProducts - Current wishlistIds:", wishlistIds);
 
     if (isInWishlist) {
       // Product added to wishlist
       setWishlistIds((prev) => {
         const updated = [...prev, productId];
-        console.log("AllProducts - Adding to wishlist, new IDs:", updated);
+        // console.log("AllProducts - Adding to wishlist, new IDs:", updated);
         return updated;
       });
     } else {
       // Product removed from wishlist
       setWishlistIds((prev) => {
         const updated = prev.filter(id => id !== productId);
-        console.log("AllProducts - Removing from wishlist, new IDs:", updated);
+        // console.log("AllProducts - Removing from wishlist, new IDs:", updated);
         return updated;
       });
     }

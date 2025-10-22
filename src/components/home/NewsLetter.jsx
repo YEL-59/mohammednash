@@ -9,10 +9,8 @@ import cart from "/cart.svg";
 import { useRef, useState } from "react";
 import { toast } from "sonner"
 import useFetch from "@/hooks/use-fetch";
-import { cartUtils } from "@/lib/utils";
-import { useAuth } from "@/context/AuthContext";
-import { useLoginModal } from "@/context/LoginModalContext";
 import { useTranslation } from "react-i18next";
+import useCartActions from "@/hooks/use-cart-actions";
 
 
 const NewsLetter = ({ className }) => {
@@ -22,8 +20,7 @@ const NewsLetter = ({ className }) => {
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const { data: products } = useFetch("/get-featured-products");
-  const { user } = useAuth();
-  const { openLoginModal } = useLoginModal();
+  const { addToCart } = useCartActions();
   // const offers = [
   //   { id: 1, image: model },
   //   { id: 2, image: model },
@@ -31,32 +28,14 @@ const NewsLetter = ({ className }) => {
   //   { id: 4, image: model },
   // ];
 
-  const handleAddToCart = (product) => {
-    // Check if user is authenticated
-    if (!user) {
-      openLoginModal();
+  const handleAddToCart = async (product) => {
+    if (!product) {
+      toast.error(t("products.productNotFound"));
       return;
     }
 
     try {
-      // Check if product already exists in cart
-      const existingCart = cartUtils.getCart();
-      const existingProductIndex = existingCart.findIndex(
-        item => item.product_id === product.id
-      );
-
-      // Use utility function to add/update cart with quantity 1
-      const success = cartUtils.addToCart(product, 1);
-
-      if (success) {
-        if (existingProductIndex !== -1) {
-          toast.success(t("home.quantityUpdated", { name: product.product_name }));
-        } else {
-          toast.success(t("home.addedToCart", { name: product.product_name }));
-        }
-      } else {
-        toast.error(t("home.addToCartFailed"));
-      }
+      await addToCart(product, 1);
     } catch (error) {
       toast.error(t("home.addToCartFailed"));
     }

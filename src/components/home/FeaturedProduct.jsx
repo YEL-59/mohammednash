@@ -12,6 +12,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useLoginModal } from "@/context/LoginModalContext";
 import SwiperCarousel from "../reusable/SwiperCarousel";
 import { useTranslation } from "react-i18next";
+import useCartActions from "@/hooks/use-cart-actions";
 
 const CARDS_TO_SHOW = 4;
 
@@ -214,6 +215,7 @@ function ProductCard({ product, isMobile = false, isWishlist = false, onWishlist
   const [isHovered, setIsHovered] = useState(false);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const { t } = useTranslation();
+  const { addToCart } = useCartActions();
 
   // Out of stock logic (same as ProductCard)
   const isOutOfStock = product?.quantity === 0 || product?.stock === 0 || product?.inventory?.quantity === 0;
@@ -222,39 +224,12 @@ function ProductCard({ product, isMobile = false, isWishlist = false, onWishlist
   const handleAddToCart = async (e) => {
     e.preventDefault();
     e.stopPropagation();
-    if (isAddingToCart) return;
-    if (!user) {
-      openLoginModal();
-      return;
-    }
+
+    if (isAddingToCart || isOutOfStock) return;
+
     setIsAddingToCart(true);
     try {
-      const formData = new FormData();
-      formData.append('product_id', product.id);
-      formData.append('quantity', '1');
-      const response = await axios.post(
-        `${import.meta.env.VITE_API_BASE_URL}/add-to-cart/product`,
-        formData,
-        {
-          headers: {
-            "Authorization": `Bearer ${user.token}`,
-            "Content-Type": "multipart/form-data",
-          }
-        }
-      );
-      if (response.status === 200 || response.status === 201) {
-        toast.success(t("home.addedToCart"));
-        window.dispatchEvent(new Event('cartUpdated'));
-      } else {
-        throw new Error(`API returned status: ${response.status}`);
-      }
-    } catch (error) {
-      if (error.response?.status === 401) {
-        toast.error(t("cart.sessionExpired"));
-        openLoginModal();
-      } else {
-        toast.error(t("home.addToCartFailed"));
-      }
+      await addToCart(product, 1);
     } finally {
       setIsAddingToCart(false);
     }

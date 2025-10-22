@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { useLoginModal } from "@/context/LoginModalContext";
 import { useTranslation } from "react-i18next";
+import useCartActions from "@/hooks/use-cart-actions";
 
 const ProductCard = ({ product, isWishlist = false, onWishlistChange }) => {
   const { t } = useTranslation();
@@ -16,6 +17,7 @@ const ProductCard = ({ product, isWishlist = false, onWishlistChange }) => {
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const { user } = useAuth();
   const { openLoginModal } = useLoginModal();
+  const { addToCart } = useCartActions();
 
   // Sync with isWishlist prop
   useEffect(() => {
@@ -111,49 +113,12 @@ const ProductCard = ({ product, isWishlist = false, onWishlistChange }) => {
     e.preventDefault();
     e.stopPropagation();
 
-    if (isAddingToCart) return;
-
-    // If user is not authenticated, open login modal
-    if (!user) {
-      openLoginModal();
-      return;
-    }
+    if (isAddingToCart || isOutOfStock) return;
 
     setIsAddingToCart(true);
 
     try {
-      const formData = new FormData();
-      formData.append('product_id', product.id);
-      formData.append('quantity', '1');
-
-      const response = await axios.post(
-        `${import.meta.env.VITE_API_BASE_URL}/add-to-cart/product`,
-        formData,
-        {
-          headers: {
-            "Authorization": `Bearer ${user.token}`,
-            "Content-Type": "multipart/form-data",
-          }
-        }
-      );
-
-      if (response.status === 200 || response.status === 201) {
-        toast.success(t("home.addedToCart", { name: product.product_name }));
-        // Dispatch event to update navbar cart count
-        window.dispatchEvent(new Event('cartUpdated'));
-      } else {
-        throw new Error(`API returned status: ${response.status}`);
-      }
-
-    } catch (error) {
-      console.error("Error adding to cart:", error);
-
-      if (error.response?.status === 401) {
-        toast.error(t("auth.loginFailed"));
-        openLoginModal();
-      } else {
-        toast.error(t("home.addToCartFailed"));
-      }
+      await addToCart(product, 1);
     } finally {
       setIsAddingToCart(false);
     }
