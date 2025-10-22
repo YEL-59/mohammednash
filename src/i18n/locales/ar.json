@@ -198,6 +198,8 @@
     "offerIdRequired": "معرف العرض مطلوب"
   },
   "cart": {
+    "offer": "عرض",
+    "brand": "علامة تجارية",
     "title": "سلة التسوق",
     "emptyCart": "سلتك فارغة",
     "continueShopping": "متابعة التسوق",

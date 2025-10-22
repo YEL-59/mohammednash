@@ -181,9 +181,11 @@
     "offerIdRequired": "Offer ID is required"
   },
   "cart": {
+    "offer":"Offer",
+    "brand":"Brand",
     "title": "Shopping Cart",
     "emptyCart": "Your cart is empty",
-    "continueShopping": "Continue Shopping",
+    "continueShopping": "Continue Shopping",  
     "removeItem": "Remove Item",
     "updateCart": "Update Cart",
     "cartTotal": "Cart Total",

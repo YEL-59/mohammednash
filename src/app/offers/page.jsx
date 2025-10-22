@@ -9,14 +9,16 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
 
 const CARDS_TO_SHOW = 2;
 
 const OffersPage = () => {
   const { data: offers, loading, error } = useFetch("/get-all-offers");
   const [start, setStart] = useState(0);
-  const [direction, setDirection] = useState(0); 
+  const [direction, setDirection] = useState(0);
   const { t } = useTranslation();
+  const navigate = useNavigate();
 
   const total = offers?.data?.length || 0;
   const visibleOffers = [];
@@ -47,6 +49,11 @@ const OffersPage = () => {
     }, 5000);
     return () => clearInterval(timer);
   }, [total]);
+
+  const handleOfferNavigate = (offer) => {
+    if (!offer?.id) return;
+    navigate(`/offers/${offer.id}`, { state: { offer } });
+  };
 
   // Animation variants for smooth card transitions
   const cardVariants = {
@@ -185,7 +192,16 @@ const OffersPage = () => {
                           layout
                         >
                           <motion.div
-                            className="relative group overflow-hidden bg-white shadow-sm hover:shadow-xl transition-all duration-500 border border-gray-100"
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => handleOfferNavigate(offer)}
+                            onKeyDown={(event) => {
+                              if (event.key === "Enter" || event.key === " ") {
+                                event.preventDefault();
+                                handleOfferNavigate(offer);
+                              }
+                            }}
+                            className="relative group overflow-hidden bg-white shadow-sm hover:shadow-xl transition-all duration-500 border border-gray-100 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#cfa54b]"
                             whileHover={{ y: -5, transition: { duration: 0.3 } }}
                           >
                             {/* Offer ribbon banner */}
@@ -267,7 +283,19 @@ const OffersPage = () => {
             <Title title={t("home.mostAvailed")} subtitle={t("home.offersTitle")} />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-[40px]">
               {offers?.data?.map((offer, index) => (
-                <div key={index} className="relative group bg-gray-100 overflow-hidden">
+                <div
+                  key={index}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => handleOfferNavigate(offer)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      handleOfferNavigate(offer);
+                    }
+                  }}
+                  className="relative group bg-gray-100 overflow-hidden cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#cfa54b]"
+                >
                   {/* Offer ribbon banner */}
                   <div className="absolute top-4 left-4 z-10">
                     <div className="relative">

@@ -469,6 +469,7 @@ const CartTable = ({ onProductSelect }) => {
                 </thead>
                 <tbody>
                   {cartItems.map((item) => (
+                    console.log(item),
                     <tr
                       key={item.id}
                       className="border-b border-gray-100 font-inter text-heading text-sm"
@@ -481,8 +482,8 @@ const CartTable = ({ onProductSelect }) => {
                             className="w-20 h-20 md:w-28 md:h-24 object-cover rounded border bg-gray-400"
                           />
                           {item.p_type === "offer" && (
-                            <div className="absolute top-1 left-1 bg-blue-500 text-white px-2 py-1 rounded text-xs font-medium">
-                              Offer
+                            <div className="absolute top-1 left-1 bg-primary text-white px-2 py-1 rounded text-xs font-medium">
+                              {t("cart.offer")}
                             </div>
                           )}
                         </div>
@@ -493,14 +494,14 @@ const CartTable = ({ onProductSelect }) => {
                             className="font-medium text-heading text-sm md:text-base leading-6 cursor-pointer hover:text-blue-600 hover:underline"
                             onClick={() => handleProductClick(item.product?.id)}
                           >
-                            {item.product?.product_name}
+                            {item.offer_name ? item.offer_name : item.product.product_name}
                             {item.p_type === "offer" && (
-                              <span className="inline-block ml-2 bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-medium">
-                                Offer Item
+                              <span className="inline-block mx-2 bg-primary text-white px-2 py-1 rounded text-xs font-medium">
+                                {t("cart.offer")}
                               </span>
                             )}
                           </div>
-                          <div className="text-xs md:text-sm text-gray-500">Code: {item.product?.product_code}</div>
+                          <div className="text-xs md:text-sm text-gray-500">Brand: Allurdevine</div>
                         </div>
                       </td>
                       <td className="py-3 px-2 md:px-6 text-heading text-sm md:text-base leading-6 text-nowrap">
@@ -555,7 +556,7 @@ const CartTable = ({ onProductSelect }) => {
                 <div key={item.id} className="border rounded-md p-4 bg-white shadow relative">
                   {item.p_type === "offer" && (
                     <div className="absolute top-2 left-2 bg-blue-500 text-white px-2 py-1 rounded text-xs font-medium z-10">
-                      Offer
+                      {t("cart.offer")}
                     </div>
                   )}
                   <div className="flex gap-4">
@@ -572,7 +573,7 @@ const CartTable = ({ onProductSelect }) => {
                         {item.product?.product_name}
                         {item.p_type === "offer" && (
                           <span className="inline-block ml-2 bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-medium">
-                            Offer
+                            {t("cart.offer")}
                           </span>
                         )}
                       </div>
@@ -692,7 +693,7 @@ const CartTable = ({ onProductSelect }) => {
                       {itemToDelete.product?.product_name}
                       {itemToDelete.p_type === "offer" && (
                         <span className="inline-block ml-2 bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-medium">
-                          Offer
+                          {t("cart.offer")}
                         </span>
                       )}
                     </div>
