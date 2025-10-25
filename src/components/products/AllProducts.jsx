@@ -9,6 +9,7 @@ import { useState, useMemo, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
 import axios from "axios";
 import { useTranslation } from "react-i18next";
+import ProductCardSkeleton from "../skeleton/ProductSkeleton";
 
 const AllProducts = () => {
   const { t } = useTranslation();
@@ -20,6 +21,15 @@ const AllProducts = () => {
   const { user } = useAuth();
   const productsPerPage = 12;
 
+  const [forceLoading, setForceLoading] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setForceLoading(false), 3000);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const isLoading = loading || forceLoading;
+
+
   useEffect(() => {
     if (user) {
       const fetchWishlist = async () => {
@@ -29,12 +39,12 @@ const AllProducts = () => {
               Authorization: `Bearer ${user.token}`,
             },
           });
-          console.log("AllProducts - Wishlist API response:", res.data);
+          //console.log("AllProducts - Wishlist API response:", res.data);
           const ids = res.data.data.map((p) => p.product_id || p.id);
-          console.log("AllProducts - Extracted wishlist IDs:", ids);
+          //console.log("AllProducts - Extracted wishlist IDs:", ids);
           setWishlistIds(ids);
         } catch (error) {
-          console.log("AllProducts - Wishlist fetch error:", error);
+          //console.log("AllProducts - Wishlist fetch error:", error);
           setWishlistIds([]);
         }
       };
@@ -163,12 +173,22 @@ const AllProducts = () => {
   };
 
   // Show loader while products are loading
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="mt-[120px]">
         <div className="container">
           <Title title={t("products.allProductsTitle")} subtitle={t("products.allProductsSubtitle")} />
-          <Loader message={t("common.loading")} size="lg" />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-[16px] mt-[40px]">
+            <div className="relative w-full order-1 md:order-2">
+              <div className="w-full h-[50px] rounded-full bg-zinc-200 dark:bg-zinc-800 animate-pulse"></div>
+            </div>
+            <div></div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-x-[21.34px] gap-y-[32.01px] mt-[40px]">
+            {[...Array(12)].map((_, index) => (
+              <ProductCardSkeleton key={index} />
+            ))}
+          </div>
         </div>
       </div>
     );

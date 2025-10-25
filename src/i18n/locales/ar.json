@@ -107,7 +107,6 @@
     "support247Desc": "فريقنا متواجد على مدار الساعة لمساعدتك في أي استفسار أو مشكلة."
   },
   "videos": {
-    "featuredVideo": "الفيديو المميز",
     "failedToLoadVideos": "فشل في تحميل الفيديوهات المميزة",
     "featuredTitle": "مميز",
     "featuredSubtitle": "فيديو",
@@ -167,7 +166,8 @@
     "loadingReviews": "جاري تحميل التقييمات...",
     "noReviewsYet": "لا توجد تقييمات بعد. كن أول من يقيم!",
     "noProducts": "لا توجد منتجات",
-    "searchResults": "تم العثور على {{count}} منتج{{count === 1 ? '' : ''}} لـ \"{{searchTerm}}\"",
+    "searchResults": "تم العثور على {{count}} منتج لـ \"{{searchTerm}}\"",
+    "searchResults_plural": "تم العثور على {{count}} منتجات لـ \"{{searchTerm}}\"",
     "tryAdjustingSearch": "حاول تعديل مصطلحات البحث أو تصفح جميع المنتجات",
     "productsIncluded": "المنتجات المضمنة",
     "browseAllProducts": "تصفح جميع المنتجات",

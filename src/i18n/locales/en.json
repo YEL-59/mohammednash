@@ -90,7 +90,6 @@
     "support247Desc": "Our team is available 24/7 to help with any questions or concerns."
   },
   "videos": {
-    "featuredVideo": "Featured Video",
     "failedToLoadVideos": "Failed to load featured videos",
     "featuredTitle": "Featured",
     "featuredSubtitle": "Video",
@@ -150,7 +149,8 @@
     "loadingReviews": "Loading reviews...",
     "noReviewsYet": "No reviews yet. Be the first to review!",
     "noProducts": "No products found",
-    "searchResults": "Found {{count}} product{{count === 1 ? '' : 's'}} for \"{{searchTerm}}\"",
+    "searchResults": "Found {{count}} product for \"{{searchTerm}}\"",
+    "searchResults_plural": "Found {{count}} products for \"{{searchTerm}}\"",
     "tryAdjustingSearch": "Try adjusting your search terms or browse all products",
     "productsIncluded": "Products included",
     "browseAllProducts": "Browse all products",
@@ -181,11 +181,11 @@
     "offerIdRequired": "Offer ID is required"
   },
   "cart": {
-    "offer":"Offer",
-    "brand":"Brand",
+    "offer": "Offer",
+    "brand": "Brand",
     "title": "Shopping Cart",
     "emptyCart": "Your cart is empty",
-    "continueShopping": "Continue Shopping",  
+    "continueShopping": "Continue Shopping",
     "removeItem": "Remove Item",
     "updateCart": "Update Cart",
     "cartTotal": "Cart Total",

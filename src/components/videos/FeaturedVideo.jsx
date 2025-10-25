@@ -1,4 +1,3 @@
-
 import useFetch from "@/hooks/use-fetch";
 import HeroVideoDialog from "../magicui/hero-video-dialog";
 import Title from "../reusable/Title";
@@ -9,7 +8,7 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import { Navigation } from "swiper/modules";
 import "swiper/css";
 import "swiper/css/navigation";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "react-i18next";
 
@@ -20,16 +19,20 @@ const FeaturedVideo = () => {
   const swiperRef = useRef(null);
   const { t } = useTranslation();
 
-  // Handle loading state
-  if (loading) {
+  const videos = featuredVideo?.data || [];
+
+  // Handle loading state - show skeleton until data is fully loaded
+  if (loading || !featuredVideo) {
     return (
       <div className="mt-[120px]">
         <div className="container">
-          <Title title={t("videos.featuredVideo")} />
+          <Title title={t("videos.featuredTitle")} subtitle={t("videos.featuredSubtitle")} />
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-[40px]">
+            {/* Large skeleton loader */}
             <div className="md:row-span-2 md:col-span-2">
               <div className="h-64 bg-gray-200 animate-pulse rounded-lg"></div>
             </div>
+            {/* Small skeleton loaders */}
             <div className="flex flex-col gap-3.5 md:col-span-1">
               <div className="h-32 bg-gray-200 animate-pulse rounded-lg"></div>
               <div className="h-32 bg-gray-200 animate-pulse rounded-lg"></div>
@@ -45,7 +48,7 @@ const FeaturedVideo = () => {
     return (
       <div className="mt-[120px]">
         <div className="container">
-          <Title title={t("videos.featuredVideo")} />
+          <Title title={t("videos.featuredTitle")} subtitle={t("videos.featuredSubtitle")} />
           <div className="text-center py-8">
             <p className="text-red-500">{t("videos.failedToLoadVideos")}</p>
           </div>
@@ -53,8 +56,6 @@ const FeaturedVideo = () => {
       </div>
     );
   }
-
-  const videos = featuredVideo?.data || [];
 
   // Group videos into slides of 3 (preserving the original layout design)
   const videoGroups = [];
@@ -105,7 +106,7 @@ const FeaturedVideo = () => {
                 className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/90 backdrop-blur-sm border border-white/20 shadow-lg hover:bg-white hover:shadow-xl transition-all duration-300 hover:scale-105"
                 aria-label={t("videos.previousVideo")}
               >
-                <ArrowLeft className="w-4 h-4 md:w-5 md:h-5 text-[#cfa54b]" />
+                <ChevronLeft className="w-4 h-4 md:w-5 md:h-5 text-[#cfa54b]" />
               </Button>
               <Button
                 onClick={() => swiperRef.current?.slideNext()}
@@ -114,7 +115,7 @@ const FeaturedVideo = () => {
                 className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/90 backdrop-blur-sm border border-white/20 shadow-lg hover:bg-white hover:shadow-xl transition-all duration-300 hover:scale-105"
                 aria-label={t("videos.nextVideo")}
               >
-                <ArrowRight className="w-4 h-4 md:w-5 md:h-5 text-[#cfa54b]" />
+                <ChevronRight className="w-4 h-4 md:w-5 md:h-5 text-[#cfa54b]" />
               </Button>
             </div>
           </div>
