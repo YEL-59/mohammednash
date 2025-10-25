@@ -9,7 +9,6 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import axiosInstance from "@/lib/axiosInstance";
-import PaymentModal from "./components/PaymentModal";
 import { useAuth } from "@/context/AuthContext";
 
 import Loader from "@/components/reusable/Loader";
@@ -37,14 +36,86 @@ const CheckoutForm = () => {
     state: "",
     zipCode: ""
   });
-  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
-  const [paymentModalMethod, setPaymentModalMethod] = useState(null);
   const [formErrors, setFormErrors] = useState({});
   const [saveDetails, setSaveDetails] = useState(false);
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
   const [recentOrder, setRecentOrder] = useState(null);
   const router = useRouter();
   const { user } = useAuth();
+
+  const paymentOptions = [
+    {
+      id: "cash",
+      title: "Cash on Delivery",
+      description: "Pay when you receive your order",
+      accent: "from-green-50 to-green-100",
+      borderColor: "border-green-200",
+      icon: { type: "image", src: "/icons/cash.png", alt: "Cash on Delivery", size: "w-8 h-8" }
+    },
+    {
+      id: "visa",
+      title: "Visa",
+      description: "Pay securely with your Visa card",
+      accent: "from-blue-50 to-indigo-100",
+      borderColor: "border-blue-200",
+      icon: { type: "image", src: "/icons/visa.png", alt: "Visa", size: "w-10 h-6" }
+    },
+    {
+      id: "mastercard",
+      title: "Mastercard",
+      description: "Pay securely with your Mastercard",
+      accent: "from-amber-50 to-orange-100",
+      borderColor: "border-orange-200",
+      icon: { type: "image", src: "/icons/money.png", alt: "Mastercard", size: "w-8 h-8" }
+    },
+    {
+      id: "amex",
+      title: "American Express",
+      description: "Pay securely with your Amex card",
+      accent: "from-sky-50 to-sky-100",
+      borderColor: "border-sky-200",
+      icon: { type: "image", src: "/icons/american-express.png", alt: "Amex", size: "w-8 h-8" }
+    },
+    {
+      id: "apple_pay",
+      title: "Apple Pay",
+      description: "Pay with Touch ID or Face ID",
+      accent: "from-gray-50 to-gray-100",
+      borderColor: "border-gray-200",
+      icon: { type: "image", src: "/icons/apple_pay.png", alt: "Apple Pay", size: "w-8 h-8" }
+    },
+    {
+      id: "knet",
+      title: "KNET",
+      description: "Pay with your Kuwait bank card",
+      accent: "from-emerald-50 to-emerald-100",
+      borderColor: "border-emerald-200",
+      icon: { type: "image", src: "/icons/knet.png", alt: "KNET", size: "w-8 h-8" }
+    }
+  ];
+
+  const getPaymentButtonLabel = () => {
+    if (isProcessing) {
+      return paymentMethod === "cash" ? "Processing..." : "Processing payment...";
+    }
+
+    switch (paymentMethod) {
+      case "cash":
+        return "Place Order";
+      case "visa":
+        return "Pay with Visa";
+      case "mastercard":
+        return "Pay with Mastercard";
+      case "amex":
+        return "Pay with Amex";
+      case "apple_pay":
+        return "Pay with Apple Pay";
+      case "knet":
+        return "Pay with KNET";
+      default:
+        return "Proceed to Payment";
+    }
+  };
 
   const isResponseSuccessful = (response) => {
     const payload = response?.data;
@@ -214,6 +285,37 @@ const CheckoutForm = () => {
     const selectedMethod = (methodOverride || "cash").toLowerCase();
     setIsProcessing(true);
 
+    const gatewayConfig = (() => {
+      switch (selectedMethod) {
+        case "visa":
+        case "mastercard":
+        case "amex":
+          return {
+            payment_method: "hesabe",
+            payment_type: "5",
+            card_type: selectedMethod,
+          };
+        case "knet":
+          return {
+            payment_method: "hesabe",
+            payment_type: "1",
+            card_type: "knet",
+          };
+        case "apple_pay":
+          return {
+            payment_method: "hesabe",
+            payment_type: "2",
+            card_type: "apple_pay",
+          };
+        default:
+          return {
+            payment_method: "cod",
+            payment_type: null,
+            card_type: "cash",
+          };
+      }
+    })();
+
     try {
       const orderData = {
         name: `${formData.fullName} ${formData.lastName}`,
@@ -223,7 +325,10 @@ const CheckoutForm = () => {
         town: formData.townCity,
         state: formData.state,
         zipcode: formData.zipCode,
-        payment_method: selectedMethod === "cash" ? "cod" : selectedMethod,
+        payment_method: gatewayConfig.payment_method,
+        ...(gatewayConfig.payment_type
+          ? { payment_type: gatewayConfig.payment_type, paymentType: gatewayConfig.payment_type }
+          : {}),
         subtotal: checkoutData.subtotal,
         total: finalTotal,
         charge: checkoutData.deliveryCharge,
@@ -242,9 +347,9 @@ const CheckoutForm = () => {
         if (submittedMethod) {
           orderData.payment_details.method = submittedMethod;
         }
-        orderData.card_type = (submittedMethod || selectedMethod).toLowerCase();
+        orderData.card_type = (submittedMethod || gatewayConfig.card_type).toLowerCase();
       } else {
-        orderData.card_type = selectedMethod;
+        orderData.card_type = gatewayConfig.card_type;
       }
 
       const saveShippingAddress = () => {
@@ -292,11 +397,16 @@ const CheckoutForm = () => {
         }
       );
 
+
+
       if (isResponseSuccessful(response)) {
-        const successMessage = selectedMethod === "cash"
-          ? "Order placed successfully!"
-          : "Payment processed successfully!";
-        await finalizeOrder(response, successMessage);
+        if (response.data?.data?.payment_url) {
+          window.open(response.data.data.payment_url, "_blank");
+        }
+
+        if (selectedMethod === "cash") {
+          await finalizeOrder(response, "Order placed successfully!");
+        }
         return true;
       }
 
@@ -378,36 +488,10 @@ const CheckoutForm = () => {
     return false;
   };
 
-  const handlePaymentModalSubmit = async (paymentPayload) => {
-    const modalMethod = paymentPayload?.method || paymentModalMethod || paymentMethod;
-    const normalized = typeof modalMethod === "string" ? modalMethod.toLowerCase() : paymentMethod;
-    const isSuccessful = await handleOrderNow(normalized, paymentPayload);
-
-    if (isSuccessful) {
-      setIsPaymentModalOpen(false);
-      setPaymentModalMethod(null);
-    }
-
-    return isSuccessful;
-  };
-
   const handlePayButtonClick = () => {
     if (isProcessing) return;
 
-    const method = typeof paymentMethod === "string" ? paymentMethod.toLowerCase() : "cash";
-
-    if (method === "cash") {
-      handleOrderNow("cash");
-      return;
-    }
-
-    if (["visa", "mastercard", "knet", "apple_pay"].includes(method)) {
-      setPaymentModalMethod(method);
-      setIsPaymentModalOpen(true);
-      return;
-    }
-
-    handleOrderNow(method);
+    handleOrderNow(paymentMethod);
   };
 
   const handleApplyPromo = async () => {
@@ -859,209 +943,51 @@ const CheckoutForm = () => {
               {/* Payment Section */}
               <h2 className="text-xl font-medium text-black mb-4">Select payment method</h2>
 
-              <div className="space-y-4 mb-8">
-                {/* Cash on Delivery */}
-                <div
-                  onClick={() => setPaymentMethod("cash")}
-                  className={`flex items-center gap-4 p-2 px-4 rounded-xl cursor-pointer transition-all duration-300 group ${paymentMethod === "cash"
-                    ? "border-1 border-primary bg-blue-50 shadow-md shadow-primary/10"
-                    : "border-1 border-gray-200 bg-white hover:border-primary/20 hover:shadow-md hover:shadow-primary/30"
-                    }`}
-                >
-                  <div className="relative flex items-center justify-center">
+              <div className="space-y-3 mb-8">
+                {paymentOptions.map((option) => {
+                  const isSelected = paymentMethod === option.id;
+                  return (
                     <div
-                      className={`w-6 h-6 rounded-full border-1 flex items-center justify-center transition-all duration-300 ${paymentMethod === "cash"
-                        ? "border-primary bg-primary/90 shadow-inner"
-                        : "border-gray-400 group-hover:border-primary/80"
+                      key={option.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setPaymentMethod(option.id)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          setPaymentMethod(option.id);
+                        }
+                      }}
+                      className={`flex items-center gap-3 rounded-lg cursor-pointer transition-all duration-300 border px-3 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary ${isSelected
+                        ? "bg-blue-50 border-primary shadow-md shadow-primary/10"
+                        : "bg-white border-gray-200 hover:border-primary/30 hover:shadow-sm"
                         }`}
                     >
-                      {paymentMethod === "cash" && (
-                        <div className="w-2.5 h-2.5 rounded-full bg-white transform scale-100 transition-transform duration-300"></div>
-                      )}
+                      <div className={`w-10 h-10 flex items-center justify-center rounded-lg bg-gradient-to-br ${option.accent} border ${option.borderColor} transition-transform duration-300 ${isSelected ? "scale-105" : ""}`}>
+                        {option.icon?.type === "image" ? (
+                          <img
+                            src={option.icon.src}
+                            alt={option.icon.alt}
+                            className={`${option.icon.size || "w-8 h-8"} object-contain drop-shadow-sm`}
+                          />
+                        ) : (
+                          <span className="text-sm font-semibold text-gray-700">{option.icon?.label || option.title}</span>
+                        )}
+                      </div>
+                      <div className="flex-1">
+                        <div className={`text-base font-semibold ${isSelected ? "text-primary" : "text-gray-900"}`}>
+                          {option.title}
+                        </div>
+                        <div className="text-sm text-gray-600">{option.description}</div>
+                      </div>
+                      <div
+                        className={`w-5 h-5 rounded-full border flex items-center justify-center transition-all duration-300 ${isSelected ? "border-primary bg-primary/90" : "border-gray-400"}`}
+                      >
+                        {isSelected && <div className="w-2 h-2 rounded-full bg-white"></div>}
+                      </div>
                     </div>
-                  </div>
-
-                  <div className="w-12 h-12 flex items-center justify-center bg-gradient-to-br from-green-50 to-green-100 rounded-lg border border-green-200 group-hover:scale-105 transition-transform duration-300">
-                    <img
-                      src="/icons/cash.png"
-                      alt="Cash on Delivery"
-                      width={48}
-                      height={48}
-                      className="w-8 h-8 object-contain drop-shadow-sm"
-                    />
-                  </div>
-                  <div className="flex-1">
-                    <div className="font-semibold text-gray-900 text-lg group-hover:text-primary transition-colors duration-300">
-                      Cash on Delivery
-                    </div>
-                    <div className="text-sm text-gray-600 mt-1">Pay when you receive your order</div>
-                  </div>
-                  {paymentMethod === "cash" && (
-                    <div className="w-2 h-2 bg-primary/90 rounded-full animate-pulse"></div>
-                  )}
-                </div>
-
-                {/* Visa */}
-                <div
-                  onClick={() => {
-                    setPaymentMethod("visa");
-                  }}
-                  className={`flex items-center gap-4 p-2 px-4 rounded-xl cursor-pointer transition-all duration-300 group ${paymentMethod === "visa"
-                    ? "border-1 border-primary bg-blue-50 shadow-md shadow-primary/10"
-                    : "border-1 border-gray-200 bg-white hover:border-primary/20 hover:shadow-md hover:shadow-primary/30"
-                    }`}
-                >
-                  <div className="relative flex items-center justify-center">
-                    <div
-                      className={`w-6 h-6 rounded-full border-1 flex items-center justify-center transition-all duration-300 ${paymentMethod === "visa"
-                        ? "border-primary bg-primary/90 shadow-inner"
-                        : "border-gray-400 group-hover:border-primary/80"
-                        }`}
-                    >
-                      {paymentMethod === "visa" && (
-                        <div className="w-2.5 h-2.5 rounded-full bg-white transform scale-100 transition-transform duration-300"></div>
-                      )}
-                    </div>
-                  </div>
-                  <div className="w-12 h-12 flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 rounded-lg border border-blue-200 group-hover:scale-105 transition-transform duration-300">
-                    <img
-                      src="/icons/visa.png"
-                      alt="Visa Card"
-                      width={48}
-                      height={48}
-                      className="w-10 h-6 object-contain drop-shadow-sm"
-                    />
-                  </div>
-                  <div className="flex-1">
-                    <div className="font-semibold text-gray-900 text-lg group-hover:text-primary transition-colors duration-300">
-                      Visa Card
-                    </div>
-                    <div className="text-sm text-gray-600 mt-1">Pay securely with your Visa card</div>
-                  </div>
-                  {paymentMethod === "visa" && (
-                    <div className="w-2 h-2 bg-primary/90 rounded-full animate-pulse"></div>
-                  )}
-                </div>
-
-                {/* MasterCard */}
-                <div
-                  onClick={() => setPaymentMethod("mastercard")}
-                  className={`flex items-center gap-4 p-2 px-4 rounded-xl cursor-pointer transition-all duration-300 group ${paymentMethod === "mastercard"
-                    ? "border-1 border-primary bg-blue-50 shadow-md shadow-primary/10"
-                    : "border-1 border-gray-200 bg-white hover:border-primary/20 hover:shadow-md hover:shadow-primary/30"
-                    }`}
-                >
-                  <div className="relative flex items-center justify-center">
-                    <div
-                      className={`w-6 h-6 rounded-full border-1 flex items-center justify-center transition-all duration-300 ${paymentMethod === "mastercard"
-                        ? "border-primary bg-primary/90 shadow-inner"
-                        : "border-gray-400 group-hover:border-primary/80"
-                        }`}
-                    >
-                      {paymentMethod === "mastercard" && (
-                        <div className="w-2.5 h-2.5 rounded-full bg-white transform scale-100 transition-transform duration-300"></div>
-                      )}
-                    </div>
-                  </div>
-                  <div className="w-12 h-12 flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 rounded-lg border border-gray-200 group-hover:scale-105 transition-transform duration-300">
-                    <img
-                      src="/icons/money.png"
-                      alt="Apple Pay"
-                      width={48}
-                      height={48}
-                      className="w-8 h-8 object-contain drop-shadow-sm"
-                    />
-                  </div>
-                  <div className="flex-1">
-                    <div className="font-semibold text-gray-900 text-lg group-hover:text-primary transition-colors duration-300">
-                      MasterCard
-                    </div>
-                    <div className="text-sm text-gray-600 mt-1">Pay securely with your MasterCard</div>
-                  </div>
-                  {paymentMethod === "mastercard" && (
-                    <div className="w-2 h-2 bg-primary/90 rounded-full animate-pulse"></div>
-                  )}
-                </div>
-
-                {/* Apple Pay */}
-                <div
-                  onClick={() => setPaymentMethod("apple_pay")}
-                  className={`flex items-center gap-4 p-2 px-4 rounded-xl cursor-pointer transition-all duration-300 group ${paymentMethod === "apple_pay"
-                    ? "border-1 border-primary bg-blue-50 shadow-md shadow-primary/10"
-                    : "border-1 border-gray-200 bg-white hover:border-primary/20 hover:shadow-md hover:shadow-primary/30"
-                    }`}
-                >
-                  <div className="relative flex items-center justify-center">
-                    <div
-                      className={`w-6 h-6 rounded-full border-1 flex items-center justify-center transition-all duration-300 ${paymentMethod === "apple_pay"
-                        ? "border-primary bg-primary/90 shadow-inner"
-                        : "border-gray-400 group-hover:border-primary/80"
-                        }`}
-                    >
-                      {paymentMethod === "apple_pay" && (
-                        <div className="w-2.5 h-2.5 rounded-full bg-white transform scale-100 transition-transform duration-300"></div>
-                      )}
-                    </div>
-                  </div>
-                  <div className="w-12 h-12 flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 rounded-lg border border-gray-200 group-hover:scale-105 transition-transform duration-300">
-                    <img
-                      src="/icons/apple_pay.png"
-                      alt="Apple Pay"
-                      width={48}
-                      height={48}
-                      className="w-8 h-8 object-contain drop-shadow-sm"
-                    />
-                  </div>
-                  <div className="flex-1">
-                    <div className="font-semibold text-gray-900 text-lg group-hover:text-primary transition-colors duration-300">
-                      Apple Pay
-                    </div>
-                    <div className="text-sm text-gray-600 mt-1">Pay with Touch ID or Face ID</div>
-                  </div>
-                  {paymentMethod === "apple_pay" && (
-                    <div className="w-2 h-2 bg-primary/90 rounded-full animate-pulse"></div>
-                  )}
-                </div>
-
-                {/* KNET */}
-                <div
-                  onClick={() => setPaymentMethod("knet")}
-                  className={`flex items-center gap-4 p-2 px-4 rounded-xl cursor-pointer transition-all duration-300 group ${paymentMethod === "knet"
-                    ? "border-1 border-primary bg-blue-50 shadow-md shadow-primary/10"
-                    : "border-1 border-gray-200 bg-white hover:border-primary/20 hover:shadow-md hover:shadow-primary/30"
-                    }`}
-                >
-                  <div className="relative flex items-center justify-center">
-                    <div
-                      className={`w-6 h-6 rounded-full border-1 flex items-center justify-center transition-all duration-300 ${paymentMethod === "knet"
-                        ? "border-primary bg-primary/90 shadow-inner"
-                        : "border-gray-400 group-hover:border-primary/80"
-                        }`}
-                    >
-                      {paymentMethod === "knet" && (
-                        <div className="w-2.5 h-2.5 rounded-full bg-white transform scale-100 transition-transform duration-300"></div>
-                      )}
-                    </div>
-                  </div>
-                  <div className="w-12 h-12 flex items-center justify-center bg-gradient-to-br from-green-50 to-emerald-100 rounded-lg border border-green-200 group-hover:scale-105 transition-transform duration-300">
-                    <img
-                      src="/icons/knet.png"
-                      alt="KNET"
-                      width={48}
-                      height={48}
-                      className="w-8 h-8 object-contain drop-shadow-sm"
-                    />
-                  </div>
-                  <div className="flex-1">
-                    <div className="font-semibold text-gray-900 text-lg group-hover:text-primary transition-colors duration-300">
-                      KNET
-                    </div>
-                    <div className="text-sm text-gray-600 mt-1">Pay with your Kuwait bank card</div>
-                  </div>
-                  {paymentMethod === "knet" && (
-                    <div className="w-2 h-2 bg-primary/90 rounded-full animate-pulse"></div>
-                  )}
-                </div>
+                  );
+                })}
               </div>
 
               <Button
@@ -1069,19 +995,7 @@ const CheckoutForm = () => {
                 onClick={handlePayButtonClick}
                 disabled={isProcessing}
               >
-                {isProcessing
-                  ? (paymentMethod === "cash" ? "Processing..." : "Processing payment...")
-                  : paymentMethod === "cash"
-                    ? "Place Order"
-                    : paymentMethod === "apple_pay"
-                      ? "Pay with Apple Pay"
-                      : paymentMethod === "visa"
-                        ? "Pay with Visa"
-                        : paymentMethod === "mastercard"
-                          ? "Pay with MasterCard"
-                          : paymentMethod === "knet"
-                            ? "Pay with KNET"
-                            : "Proceed to Payment"}
+                {getPaymentButtonLabel()}
               </Button>
 
             </div>
@@ -1102,16 +1016,6 @@ const CheckoutForm = () => {
           router.push("/profile");
         }}
         orderId={recentOrder?.order_number || recentOrder?.order_id || undefined}
-      />
-      <PaymentModal
-        isOpen={isPaymentModalOpen}
-        cardType={paymentModalMethod || paymentMethod}
-        amount={finalTotal.toFixed(2)}
-        onClose={() => {
-          setIsPaymentModalOpen(false);
-          setPaymentModalMethod(null);
-        }}
-        onPaymentSubmit={handlePaymentModalSubmit}
       />
     </div>
   );
