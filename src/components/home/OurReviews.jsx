@@ -10,7 +10,7 @@ import { useTranslation } from "react-i18next";
 export default function ReviewsCarousel() {
   const { t } = useTranslation();
   const { data: reviews, loading, error } = useFetch("/get-admin/review");
-  console.log("Reviews Data:", reviews);
+  //console.log("Reviews Data:", reviews);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
   const [isTablet, setIsTablet] = useState(false);
@@ -176,6 +176,7 @@ export default function ReviewsCarousel() {
 
         {/* Reviews Container */}
         <div className="relative">
+          
           {/* Desktop & Tablet Layout */}
           <div className="hidden md:block">
             <div className={`grid gap-4 md:gap-6 lg:gap-8 ${isTablet ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 lg:grid-cols-3'
@@ -259,29 +260,11 @@ export default function ReviewsCarousel() {
                   </motion.div>
                 ))}
               </AnimatePresence>
+              
             </div>
 
             {/* Arrow controls at bottom right */}
-            <div className="flex justify-end gap-2 mt-6">
-              <Button
-                onClick={handlePrev}
-                variant="outline"
-                size="icon"
-                className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/90 backdrop-blur-sm border border-white/20 shadow-lg hover:bg-white hover:shadow-xl transition-all duration-300 hover:scale-105"
-                aria-label="Previous review"
-              >
-                <ChevronLeft className="w-4 h-4 md:w-5 md:h-5 text-[#cfa54b]" />
-              </Button>
-              <Button
-                onClick={handleNext}
-                variant="outline"
-                size="icon"
-                className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/90 backdrop-blur-sm border border-white/20 shadow-lg hover:bg-white hover:shadow-xl transition-all duration-300 hover:scale-105"
-                aria-label="Next review"
-              >
-                <ChevronRight className="w-4 h-4 md:w-5 md:h-5 text-[#cfa54b]" />
-              </Button>
-            </div>
+            
           </div>
 
           {/* Mobile: Single slide with animation */}
@@ -356,26 +339,7 @@ export default function ReviewsCarousel() {
             </AnimatePresence>
 
             {/* Arrow controls for mobile at bottom right */}
-            <div className="flex justify-end gap-2 mt-4">
-              <Button
-                onClick={handlePrev}
-                variant="outline"
-                size="icon"
-                className="w-10 h-10 rounded-full bg-white/90 backdrop-blur-sm border border-white/20 shadow-lg hover:bg-white hover:shadow-xl transition-all duration-300 hover:scale-105"
-                aria-label="Previous review"
-              >
-                <ChevronRight className="w-4 h-4 text-[#cfa54b]" />
-              </Button>
-              <Button
-                onClick={handleNext}
-                variant="outline"
-                size="icon"
-                className="w-10 h-10 rounded-full bg-white/90 backdrop-blur-sm border border-white/20 shadow-lg hover:bg-white hover:shadow-xl transition-all duration-300 hover:scale-105"
-                aria-label="Next review"
-              >
-                <ChevronRight className="w-4 h-4 text-[#cfa54b]" />
-              </Button>
-            </div>
+            
           </div>
         </div>
 
@@ -398,7 +362,27 @@ export default function ReviewsCarousel() {
             </div>
           </div>
         </div> */}
+        
       </div>
+      {/* <div className="absolute -bottom-10 right-4 flex gap-3">
+        <button
+          type="button"
+          onClick={handlePrev}
+          className="w-10 h-10 md:w-12 md:h-12 rounded-full text-[#cfa54b] bg-white shadow-lg hover:bg-[#f5f5f5] transition-colors duration-200 flex items-center justify-center"
+          aria-label="Previous posts"
+        >
+          <ChevronLeft className="w-5 h-5" />
+        </button>
+        <button
+          type="button"
+          onClick={handleNext}
+          className="w-10 h-10 md:w-12 md:h-12 rounded-full text-[#cfa54b] bg-white shadow-lg hover:bg-[#f5f5f5] transition-colors duration-200 flex items-center justify-center"
+          aria-label="Next posts"
+        >
+          <ChevronRight className="w-5 h-5" />
+        </button>
+      </div> */}
+      
     </section>
   );
 }
