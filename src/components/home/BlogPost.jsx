@@ -117,7 +117,7 @@ const BlogPost = () => {
                     }}
                     layout
                   >
-                    <Link to={`/blog/details?blog-details&id=${post.id}`} className="block group">
+                    <Link to={`/blog/${post.id}`} className="block group">
                       <div className="w-full aspect-[4/3] bg-gray-100 overflow-hidden border border-gray-200 relative">
                         <img
                           src={post.image}

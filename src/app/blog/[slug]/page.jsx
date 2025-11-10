@@ -4,7 +4,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import NewsLetter from "@/components/home/NewsLetter";
-import { useParams, useLocation } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import axios from "axios";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -13,11 +13,7 @@ import { useAuth } from "@/context/AuthContext";
 
 const BlogDetail = () => {
   const { slug } = useParams();
-  const location = useLocation();
-
-  // Get id from query parameter if available, otherwise use route parameter
-  const searchParams = new URLSearchParams(location.search);
-  const blogId = searchParams.get('id') || slug;
+  const blogId = slug;
 
   const [blog, setBlog] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -40,16 +36,21 @@ const BlogDetail = () => {
 
   const { user } = useAuth();
   const token = user?.token || null;
-  const blog_id = blogId;
 
   useEffect(() => {
+    if (!blogId) {
+      setError("Blog ID is required");
+      setLoading(false);
+      return;
+    }
+
     const fetchBlog = async () => {
       try {
         setLoading(true);
         setError(null);
         const res = await axios.post(
           `${import.meta.env.VITE_API_BASE_URL}/get/blog-details`,
-          { blog_id }
+          { blog_id: blogId }
         );
         if (res?.data?.status === true && res?.data?.data) {
           setBlog(res?.data?.data);
@@ -68,7 +69,7 @@ const BlogDetail = () => {
       try {
         const res = await axios.post(
           `${import.meta.env.VITE_API_BASE_URL}/blog/get-comment`,
-          { blog_id },
+          { blog_id: blogId },
           {
             headers: {
               "Content-Type": "application/json",
@@ -85,13 +86,11 @@ const BlogDetail = () => {
       }
     };
 
-    if (blog_id) {
-      fetchBlog();
-      if (token) {
-        fetchComments();
-      }
+    fetchBlog();
+    if (token) {
+      fetchComments();
     }
-  }, [blog_id, token]);
+  }, [blogId, token]);
 
   // ✅ Submit comment
   const onSubmit = async (data) => {
@@ -101,7 +100,7 @@ const BlogDetail = () => {
     }
 
     const formattedData = {
-      blog_id,
+      blog_id: blogId,
       name: data.name,
       email: data.email,
       comment: data.comment,
@@ -127,7 +126,7 @@ const BlogDetail = () => {
         // Re-fetch comments
         const res = await axios.post(
           `${import.meta.env.VITE_API_BASE_URL}/blog/get-comment`,
-          { blog_id },
+          { blog_id: blogId },
           {
             headers: {
               "Content-Type": "application/json",

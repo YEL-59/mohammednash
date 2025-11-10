@@ -1,4 +1,4 @@
-import { useParams, useLocation } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useEffect, useState, useCallback } from "react";
 import axios from "axios";
 
@@ -16,11 +16,7 @@ const productCache = new Map();
 
 const ProductDetailsPage = () => {
   const { id } = useParams();
-  const location = useLocation();
-
-  // Get id from query parameter if available, otherwise use route parameter
-  const searchParams = new URLSearchParams(location.search);
-  const productId = searchParams.get('id') || id;
+  const productId = id;
 
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -43,12 +39,14 @@ const ProductDetailsPage = () => {
       return;
     }
 
+    let controller;
+    let timeoutId;
     try {
       setLoading(true);
       setError(null);
 
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 10000);
+      controller = new AbortController();
+      timeoutId = setTimeout(() => controller.abort(), 10000);
 
       const res = await axios.post(
         `${import.meta.env.VITE_API_BASE_URL}/product-details`,
@@ -58,8 +56,6 @@ const ProductDetailsPage = () => {
           timeout: 10000
         }
       );
-
-      clearTimeout(timeoutId);
 
       if (res.data.status && res.data.data) {
         setProduct(res.data);
@@ -79,6 +75,9 @@ const ProductDetailsPage = () => {
       setError(errorMessage);
       console.error("Product fetch error:", err);
     } finally {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
       setLoading(false);
     }
   }, [productId]);
@@ -146,7 +145,7 @@ const ProductDetailsPage = () => {
             description={description}
             short_description={shortDescription}
             additional_description={additionalDescription}
-            productId={productId}      
+            productId={productId}
           />
         </div>
       </div>
