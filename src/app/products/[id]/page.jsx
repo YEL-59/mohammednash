@@ -98,7 +98,6 @@ const ProductDetailsPage = () => {
     return (
       <div className="container py-20 text-center">
         <div className="max-w-md mx-auto">
-          <div className="text-red-500 text-6xl mb-4">⚠️</div>
           <h2 className="text-2xl font-bold text-gray-900 mb-4">Product Not Found</h2>
           <p className="text-gray-600 mb-6">{error || "The product you're looking for doesn't exist."}</p>
           <button

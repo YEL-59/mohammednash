@@ -8,6 +8,7 @@ import { Link } from "react-router-dom";
 import SwiperCarousel from "../reusable/SwiperCarousel";
 import { MoveRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import Loader from "../reusable/Loader";
 
 const CARDS_TO_SHOW = 3;
 
@@ -210,70 +211,75 @@ const AvailableOffers = () => {
         </div> */}
       </div>
 
-      {/* Mobile Swiper Carousel - Keep original for mobile */}
+      {/* Mobile Swiper Carousel */}
       <div className="lg:hidden">
-        <SwiperCarousel
-          title={t("home.mostAvailed")} subtitle={t("home.offersTitle")}
-          items={offers?.data}
-          slidesPerView={2}
-          viewAllLink="/offers"
-          renderSlide={(offer) => (
-            <Link
-              to={`/offers/${offer.id}`}
-              state={{ offer }}
-              className="relative group overflow-hidden block"
-            >
-              {/* Offer ribbon banner */}
-              <div className="absolute top-4 left-4 z-10">
-                <div className="relative">
-                  {/* Main ribbon shape */}
-                  <div
-                    className="relative px-6 py-2 text-white text-sm font-bold shadow-lg transform transition-transform duration-300 group-hover:scale-110"
-                    style={{
-                      backgroundColor: '#CFA54B',
-                      clipPath: 'polygon(0% 0%, calc(100% - 15px) 0%, 100% 50%, calc(100% - 15px) 100%, 0% 100%, 15px 50%)'
-                    }}
-                  >
-                    <span className="relative z-10 drop-shadow-sm">{offer.offer_name || 'Special Offer'}</span>
+        {offers?.data && offers.data.length > 0 ? (
+          <SwiperCarousel
+            key={`available-offers-${offers.data.length}-${t("home.mostAvailed")}`}
+            title={t("home.mostAvailed")} subtitle={t("home.offersTitle")}
+            items={offers.data}
+            slidesPerView={2}
+            viewAllLink="/offers"
+            renderSlide={(offer) => (
+              <Link
+                to={`/offers/${offer.id}`}
+                state={{ offer }}
+                className="relative group overflow-hidden block"
+              >
+                {/* Offer ribbon banner */}
+                <div className="absolute top-4 left-4 z-10">
+                  <div className="relative">
+                    {/* Main ribbon shape */}
+                    <div
+                      className="relative px-6 py-2 text-white text-sm font-bold shadow-lg transform transition-transform duration-300 group-hover:scale-110"
+                      style={{
+                        backgroundColor: '#CFA54B',
+                        clipPath: 'polygon(0% 0%, calc(100% - 15px) 0%, 100% 50%, calc(100% - 15px) 100%, 0% 100%, 15px 50%)'
+                      }}
+                    >
+                      <span className="relative z-10 drop-shadow-sm">{offer.offer_name || 'Special Offer'}</span>
 
-                    {/* Decorative dots */}
-                    <div className="absolute left-2 top-1/2 transform -translate-y-1/2 w-1 h-1 bg-white opacity-60 rounded-full"></div>
-                    <div className="absolute right-2 top-1/2 transform -translate-y-1/2 w-1 h-1 bg-white opacity-60 rounded-full"></div>
+                      {/* Decorative dots */}
+                      <div className="absolute left-2 top-1/2 transform -translate-y-1/2 w-1 h-1 bg-white opacity-60 rounded-full"></div>
+                      <div className="absolute right-2 top-1/2 transform -translate-y-1/2 w-1 h-1 bg-white opacity-60 rounded-full"></div>
+                    </div>
+
+                    {/* Ribbon fold effect */}
+                    <div
+                      className="absolute -bottom-2 left-0 w-4 h-4 transform rotate-45"
+                      style={{
+                        backgroundColor: '#E4C47F',
+                        clipPath: 'polygon(0% 0%, 100% 0%, 0% 100%)'
+                      }}
+                    ></div>
+
+                    {/* Shine effect */}
+                    <div
+                      className="absolute top-0 left-0 w-full h-full opacity-20 transform transition-transform duration-300 group-hover:translate-x-full"
+                      style={{
+                        background: 'linear-gradient(45deg, transparent 30%, rgba(255,255,255,0.8) 50%, transparent 70%)',
+                        clipPath: 'polygon(0% 0%, calc(100% - 15px) 0%, 100% 50%, calc(100% - 15px) 100%, 0% 100%, 15px 50%)'
+                      }}
+                    ></div>
                   </div>
-
-                  {/* Ribbon fold effect */}
-                  <div
-                    className="absolute -bottom-2 left-0 w-4 h-4 transform rotate-45"
-                    style={{
-                      backgroundColor: '#E4C47F',
-                      clipPath: 'polygon(0% 0%, 100% 0%, 0% 100%)'
-                    }}
-                  ></div>
-
-                  {/* Shine effect */}
-                  <div
-                    className="absolute top-0 left-0 w-full h-full opacity-20 transform transition-transform duration-300 group-hover:translate-x-full"
-                    style={{
-                      background: 'linear-gradient(45deg, transparent 30%, rgba(255,255,255,0.8) 50%, transparent 70%)',
-                      clipPath: 'polygon(0% 0%, calc(100% - 15px) 0%, 100% 50%, calc(100% - 15px) 100%, 0% 100%, 15px 50%)'
-                    }}
-                  ></div>
                 </div>
-              </div>
 
-              <div className="w-full aspect-square bg-gray-100">
-                <div className="mx-auto h-full w-full relative flex items-center justify-center overflow-hidden">
-                  <img
-                    src={offer.image}
-                    alt={`Offer ${offer.offer_name}`}
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    loading="lazy"
-                  />
+                <div className="w-full aspect-square bg-gray-100">
+                  <div className="mx-auto h-full w-full relative flex items-center justify-center overflow-hidden">
+                    <img
+                      src={offer.image}
+                      alt={`Offer ${offer.offer_name}`}
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      loading="lazy"
+                    />
+                  </div>
                 </div>
-              </div>
-            </Link>
-          )}
-        />
+              </Link>
+            )}
+          />
+        ) : (
+          <Loader/>
+        )}
       </div>
       <hr className="border-[#f1efef] mb-10" />
     </div>

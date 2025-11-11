@@ -1,7 +1,7 @@
 
 
 import { motion, AnimatePresence } from "framer-motion";
-import { Heart, MoveRight, ShoppingCart } from "lucide-react";
+import { Heart, MoveRight, ShoppingCart, ChevronLeft, ChevronRight } from "lucide-react";
 import Title from "../reusable/Title";
 import useFetch from "@/hooks/use-fetch";
 import { useEffect, useState, useCallback } from "react";
@@ -13,6 +13,7 @@ import { useLoginModal } from "@/context/LoginModalContext";
 import SwiperCarousel from "../reusable/SwiperCarousel";
 import { useTranslation } from "react-i18next";
 import useCartActions from "@/hooks/use-cart-actions";
+import Loader from "../reusable/Loader";
 
 const CARDS_TO_SHOW = 4;
 
@@ -168,6 +169,31 @@ export default function FeatureProduct() {
               )}
             </AnimatePresence>
           </div>
+
+          {/* Navigation Chevrons - Bottom Right (matching AvailableOffers style) */}
+          {featuredProducts.length > CARDS_TO_SHOW && (
+            <div className="absolute bottom-6 right-6 flex gap-3 z-10">
+              <button
+                type="button"
+                onClick={handlePrev}
+                disabled={total <= 1}
+                className="w-10 h-10 md:w-12 md:h-12 rounded-full text-[#cfa54b] bg-white shadow-lg hover:bg-[#f7f7f7] transition-colors duration-200 flex items-center justify-center"
+                aria-label="Previous products"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                onClick={handleNext}
+                disabled={total <= 1}
+                className="w-10 h-10 md:w-12 md:h-12 rounded-full text-[#cfa54b] bg-white shadow-lg hover:bg-[#f7f7f7] transition-colors duration-200 flex items-center justify-center"
+                aria-label="Next products"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            </div>
+          )}
+
           {/* View All Button bottom center */}
           <div className="flex justify-center mt-2 mb-4">
             <Link to="/products" className="text-[16px] flex items-center gap-2 md:text-[20px] font-medium text-accent bg-accent-foreground px-6 py-1.5 font-kaiseiHarunoUmi cursor-pointer hover:bg-accent-foreground/80">
@@ -176,7 +202,7 @@ export default function FeatureProduct() {
           </div>
         </div>
 
-        {/* Mobile Swiper (unchanged) */}
+        {/* Mobile Swiper */}
         <div className="lg:hidden">
           <div className="flex flex-col items-center justify-center pt-10 mb-4 text-center w-full">
             <Title title={t("home.featured")} subtitle={t("home.products")} />
@@ -185,26 +211,30 @@ export default function FeatureProduct() {
             </p>
           </div>
 
-          <SwiperCarousel
-            title="Featured"
-            subtitle="Product"
-            items={featuredProducts}
-            slidesPerView={1}
-            viewAllLink="/products"
-            showHeader={false}
-            renderSlide={(product) =>
-              product ? (
-                <ProductCard
-                  product={product}
-                  isMobile
-                  isWishlist={wishlistIds.includes(product.id)}
-                  onWishlistChange={handleWishlistChange}
-                />
-              ) : null
-            }
-          />
+          {featuredProducts && featuredProducts.length > 0 ? (
+            <SwiperCarousel
+              key={`featured-products-${featuredProducts.length}-${t("home.featured")}`}
+              title="Featured"
+              subtitle="Product"
+              items={featuredProducts}
+              slidesPerView={1}
+              viewAllLink="/products"
+              showHeader={false}
+              renderSlide={(product) =>
+                product ? (
+                  <ProductCard
+                    product={product}
+                    isMobile
+                    isWishlist={wishlistIds.includes(product.id)}
+                    onWishlistChange={handleWishlistChange}
+                  />
+                ) : null
+              }
+            />
+          ) : (
+            <Loader />
+          )}
         </div>
-
         <hr className="border-[#f1efef] mb-10" />
       </div>
     </>
@@ -460,16 +490,16 @@ function ProductCard({ product, isMobile = false, isWishlist = false, onWishlist
           {hasDiscount ? (
             <>
               <p className="text-[24px] font-lato leading-[32px] text-[#cfa54b] font-bold transition-all duration-300 group-hover:scale-110 origin-left">
-                KWD {finalPrice?.toFixed(2)}
+                KWD {finalPrice}
               </p>
               <p className="text-[18px] font-lato leading-[27px] text-gray-400 line-through relative">
-                KWD {product.regular_price?.toFixed(2)}
+                KWD {product.regular_price}
                 <span className="absolute inset-0 border-b-2 border-red-400 transform rotate-[-8deg]" />
               </p>
             </>
           ) : (
             <p className="text-[24px] font-lato leading-[32px] text-[#cfa54b] font-bold transition-all duration-300 group-hover:scale-110 origin-left">
-              KWD {product.regular_price?.toFixed(2) || "0.00"}
+              KWD {product.regular_price || "0.00"}
             </p>
           )}
         </div>

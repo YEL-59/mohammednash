@@ -47,7 +47,9 @@
     "english": "English",
     "arabic": "Arabic",
     "prev": "PREV",
-    "next": "NEXT"
+    "next": "NEXT",
+    "comment": "Comment",
+    "email": "Email"
   },
   "home": {
     "title": "Welcome to Alluredevine",
@@ -467,7 +469,22 @@
   "blog": {
     "mostReadTitle": "Most",
     "mostReadSubtitle": "Read",
-    "showingPosts": "Showing {{start}}-{{end}} of {{total}} posts"
+    "showingPosts": "Showing {{start}}-{{end}} of {{total}} posts",
+    "loadingBlog": "Loading blog...",
+    "blogNotFound": "Blog not found",
+    "leaveReply": "Leave a Reply",
+    "emailNotPublished": "Your email will not be published. Required fields are marked",
+    "fullName": "Full Name",
+    "nameRequired": "Name is required",
+    "emailRequired": "Email is required",
+    "commentRequired": "Comment is required",
+    "sendComment": "Send Comment",
+    "sending": "Sending...",
+    "commentSent": "Comment sent!",
+    "failedToFetchComments": "Failed to fetch comments",
+    "noCommentsYet": "No comments yet.",
+    "loginToViewComments": "Login to view comments.",
+    "loginRequiredToComment": "You must be logged in to comment"
   },
   "otpVerify": {
     "title": "Verify OTP",

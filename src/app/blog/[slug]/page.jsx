@@ -10,10 +10,12 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
+import { useTranslation } from "react-i18next";
 
 const BlogDetail = () => {
   const { slug } = useParams();
   const blogId = slug;
+  const { t } = useTranslation();
 
   const [blog, setBlog] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -82,7 +84,7 @@ const BlogDetail = () => {
         }
       } catch (err) {
         console.error("Error fetching comments:", err?.message);
-        toast.error(err?.response?.data?.message || "Failed to fetch comments");
+        toast.error(err?.response?.data?.message || t("blog.failedToFetchComments"));
       }
     };
 
@@ -95,7 +97,7 @@ const BlogDetail = () => {
   // ✅ Submit comment
   const onSubmit = async (data) => {
     if (!token) {
-      toast.error("You must be logged in to comment");
+      toast.error(t("blog.loginRequiredToComment"));
       return;
     }
 
@@ -120,7 +122,7 @@ const BlogDetail = () => {
       );
 
       if (response.data.status) {
-        toast.success("Comment sent!");
+        toast.success(t("blog.commentSent"));
         reset();
 
         // Re-fetch comments
@@ -160,8 +162,8 @@ const BlogDetail = () => {
   if (loading) {
     return (
       <div>
-        <SectionBanner title="Blog" />
-        <div className="container py-20 text-center">Loading blog...</div>
+        <SectionBanner title={t("nav.blog")} />
+        <div className="container py-20 text-center">{t("blog.loadingBlog")}</div>
       </div>
     );
   }
@@ -169,9 +171,9 @@ const BlogDetail = () => {
   if (error || !blog) {
     return (
       <div>
-        <SectionBanner title="Blog" />
+        <SectionBanner title={t("nav.blog")} />
         <div className="container py-20 text-center text-red-500">
-          {error || "Blog not found"}
+          {error || t("blog.blogNotFound")}
         </div>
       </div>
     );
@@ -179,7 +181,7 @@ const BlogDetail = () => {
 
   return (
     <div>
-      <SectionBanner title="Blog" />
+      <SectionBanner title={t("nav.blog")} />
       <div className="mt-8 md:mt-[120px] max-w-[983px] w-full px-4 mx-auto">
         <img
           src={blog?.image || blog1.src}
@@ -232,10 +234,10 @@ const BlogDetail = () => {
                     </div>
                   ))
                 ) : (
-                  <p className="text-gray-600">No comments yet.</p>
+                  <p className="text-gray-600">{t("blog.noCommentsYet")}</p>
                 )
               ) : (
-                <p className="text-gray-500 italic">Login to view comments.</p>
+                <p className="text-gray-500 italic">{t("blog.loginToViewComments")}</p>
               )}
             </div>
 
@@ -245,46 +247,46 @@ const BlogDetail = () => {
               className="space-y-4 md:space-y-6 bg-[#FAF6ED] p-4 md:p-6 rounded-lg"
             >
               <h3 className="text-xl md:text-[28px] font-prata text-heading mb-2">
-                Leave a Reply
+                {t("blog.leaveReply")}
               </h3>
               <p className="text-sm md:text-[16px] text-[#484848] font-lato mb-4">
-                Your email will not be published. Required fields are marked
+                {t("blog.emailNotPublished")}
               </p>
 
               {/* Name */}
               <div>
                 <Input
-                  placeholder="Full Name"
+                  placeholder={t("blog.fullName")}
                   {...register("name", { required: true })}
                   className="w-full h-12 text-base bg-white"
                 />
                 {errors.name && (
-                  <p className="text-red-500 text-sm">Name is required</p>
+                  <p className="text-red-500 text-sm">{t("blog.nameRequired")}</p>
                 )}
               </div>
 
               {/* Email */}
               <div>
                 <Input
-                  placeholder="Email"
+                  placeholder={t("common.email")}
                   type="email"
                   {...register("email", { required: true })}
                   className="w-full h-12 text-base bg-white"
                 />
                 {errors.email && (
-                  <p className="text-red-500 text-sm">Email is required</p>
+                  <p className="text-red-500 text-sm">{t("blog.emailRequired")}</p>
                 )}
               </div>
 
               {/* Comment */}
               <div>
                 <Textarea
-                  placeholder="Comment"
+                  placeholder={t("common.comment")}
                   {...register("comment", { required: true })}
                   className="w-full h-32 text-base resize-none bg-white"
                 />
                 {errors.comment && (
-                  <p className="text-red-500 text-sm">Comment is required</p>
+                  <p className="text-red-500 text-sm">{t("blog.commentRequired")}</p>
                 )}
               </div>
 
@@ -293,7 +295,7 @@ const BlogDetail = () => {
                 className="bg-heading text-white w-full h-[40px]"
                 disabled={isSubmitting}
               >
-                {isSubmitting ? "Sending..." : "Send Comment"}
+                {isSubmitting ? t("blog.sending") : t("blog.sendComment")}
               </Button>
             </form>
           </div>

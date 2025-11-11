@@ -64,7 +64,9 @@
     "english": "الإنجليزية",
     "arabic": "العربية",
     "prev": "السابق",
-    "next": "التالي"
+    "next": "التالي",
+    "comment": "التعليق",
+    "email": "البريد الإلكتروني"
   },
   "home": {
     "title": "مرحباً بك في محمد ناش",
@@ -487,7 +489,22 @@
   "blog": {
     "mostReadTitle": "الأكثر",
     "mostReadSubtitle": "قراءة",
-    "showingPosts": "عرض {{start}}-{{end}} من {{total}} مقالات"
+    "showingPosts": "عرض {{start}}-{{end}} من {{total}} مقالات",
+    "loadingBlog": "جاري تحميل المدونة...",
+    "blogNotFound": "المدونة غير موجودة",
+    "leaveReply": "اترك رد",
+    "emailNotPublished": "لن يتم نشر بريدك الإلكتروني. الحقول المطلوبة محددة",
+    "fullName": "الاسم الكامل",
+    "nameRequired": "الاسم مطلوب",
+    "emailRequired": "البريد الإلكتروني مطلوب",
+    "commentRequired": "التعليق مطلوب",
+    "sendComment": "إرسال التعليق",
+    "sending": "جاري الإرسال...",
+    "commentSent": "تم إرسال التعليق!",
+    "failedToFetchComments": "فشل في جلب التعليقات",
+    "noCommentsYet": "لا توجد تعليقات بعد.",
+    "loginToViewComments": "سجل الدخول لعرض التعليقات.",
+    "loginRequiredToComment": "يجب أن تكون مسجل الدخول للتعليق"
   },
   "otpVerify": {
     "title": "تحقق من OTP",

@@ -1,7 +1,7 @@
 
 
 import { Swiper, SwiperSlide } from "swiper/react";
-import { Navigation } from "swiper/modules";
+import { Navigation, Autoplay } from "swiper/modules";
 import "swiper/css";
 import "swiper/css/navigation";
 
@@ -36,53 +36,71 @@ const SwiperCarousel = ({
 
         {/* Carousel */}
         <div className="relative mt-8">
-          <Swiper
-            modules={[Navigation]}
-            onSwiper={(swiper) => {
-              swiperRef.current = swiper;
-            }}
-            navigation={{
-              prevEl: prevRef.current,
-              nextEl: nextRef.current,
-            }}
-            onInit={(swiper) => {
-              setTimeout(() => {
-                if (prevRef.current && nextRef.current && swiper && swiper.navigation) {
-                  swiper.params.navigation.prevEl = prevRef.current;
-                  swiper.params.navigation.nextEl = nextRef.current;
-                  swiper.navigation.init();
-                  swiper.navigation.update();
-                }
-              }, 100);
-            }}
-            spaceBetween={20}
-            slidesPerView={1}
-            breakpoints={{
-              768: { slidesPerView },
-            }}
-            className="pb-16 sm:pb-20"
-          >
-            {items?.map((item, index) => (
-              <SwiperSlide key={index}>{renderSlide(item, index)}</SwiperSlide>
-            ))}
-          </Swiper>
+          {items && items.length > 0 ? (
+            <Swiper
+              modules={[Navigation, Autoplay]}
+              onSwiper={(swiper) => {
+                swiperRef.current = swiper;
+              }}
+              navigation={{
+                prevEl: prevRef.current,
+                nextEl: nextRef.current,
+              }}
+              autoplay={{
+                delay: 5000,
+                disableOnInteraction: false,
+                pauseOnMouseEnter: true,
+              }}
+              onInit={(swiper) => {
+                setTimeout(() => {
+                  if (prevRef.current && nextRef.current && swiper && swiper.navigation) {
+                    swiper.params.navigation.prevEl = prevRef.current;
+                    swiper.params.navigation.nextEl = nextRef.current;
+                    swiper.navigation.init();
+                    swiper.navigation.update();
+                  }
+                }, 100);
+              }}
+              spaceBetween={20}
+              slidesPerView={1}
+              breakpoints={{
+                768: { slidesPerView },
+              }}
+              className="pb-16 sm:pb-20"
+            >
+              {items.map((item, index) => (
+                <SwiperSlide key={`slide-${index}-${item?.id || index}`}>
+                  {renderSlide(item, index)}
+                </SwiperSlide>
+              ))}
+            </Swiper>
+          ) : (
+            <div className="pb-16 sm:pb-20 flex items-center justify-center min-h-[300px]">
+              <div className="text-center text-gray-500">
+                <div className="w-16 h-16 mx-auto mb-4 border-2 border-gray-300 border-dashed rounded-lg flex items-center justify-center">
+                  <span className="text-2xl">📦</span>
+                </div>
+                <p className="text-sm">No items to display</p>
+              </div>
+            </div>
+          )}
 
-          <div className="absolute -bottom-12 right-3 sm:bottom-4 sm:right-4 flex gap-2 sm:gap-3 z-10 pointer-events-auto">
+          <div className="absolute -bottom-12 right-3 sm:bottom-4 sm:right-4 ltr:right-3 ltr:sm:right-4 rtl:right-3 rtl:sm:right-4 flex gap-2 sm:gap-3 z-10 pointer-events-auto">
             <Button
               ref={prevRef}
               onClick={() => swiperRef.current?.slidePrev()}
-              className="w-9 h-9 md:w-12 md:h-12 rounded-full text-[#cfa54b] bg-white shadow-lg hover:bg-[#f7f7f7] transition-colors duration-200 flex items-center justify-center"
+              className="w-10 h-10 md:w-12 md:h-12 rounded-full text-[#cfa54b] bg-white shadow-lg hover:bg-[#f5f5f5] transition-colors duration-200 flex items-center justify-center"
               aria-label="Previous Slide"
             >
-              <ChevronLeft className="w-4 h-4 md:w-5 md:h-5" />
+              <ChevronLeft className="w-5 h-5" />
             </Button>
             <Button
               ref={nextRef}
               onClick={() => swiperRef.current?.slideNext()}
-              className="w-9 h-9 md:w-12 md:h-12 rounded-full text-[#cfa54b] bg-white shadow-lg hover:bg-[#f7f7f7] transition-colors duration-200 flex items-center justify-center"
+              className="w-10 h-10 md:w-12 md:h-12 rounded-full text-[#cfa54b] bg-white shadow-lg hover:bg-[#f5f5f5] transition-colors duration-200 flex items-center justify-center"
               aria-label="Next Slide"
             >
-              <ChevronRight className="w-4 h-4 md:w-5 md:h-5" />
+              <ChevronRight className="w-5 h-5" />
             </Button>
           </div>
         </div>

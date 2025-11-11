@@ -244,7 +244,7 @@ const ProductInfo = ({ product }) => {
                 KWD {priceInfo.totalRegular}
               </div>
               <div className="px-2 py-1 bg-red-100 text-red-800 text-sm font-medium rounded">
-                {t("products.savePercent", { percent: ((priceInfo.regular - priceInfo.discount) / priceInfo.regular * 100).toFixed(0) })}
+                {t("products.savePercent", { percent: ((priceInfo.regular - priceInfo.discount) / priceInfo.regular * 100) })}
               </div>
             </>
           ) : (
@@ -256,7 +256,7 @@ const ProductInfo = ({ product }) => {
 
         {priceInfo.hasDiscount && (
           <div className="text-sm text-gray-600">
-            {t("products.youSave", { amount: (priceInfo.regular - priceInfo.discount).toFixed(2) })}
+            {t("products.youSave", { amount: (priceInfo.regular - priceInfo.discount).toFixed(3) })}
           </div>
         )}
       </div>
