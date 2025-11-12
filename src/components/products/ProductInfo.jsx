@@ -16,6 +16,7 @@ const ProductInfo = ({ product }) => {
   const [isAddingToCart, setIsAddingToCart] = useState(false);
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [isWishlistLoading, setIsWishlistLoading] = useState(false);
+  const [freeShippingText, setFreeShippingText] = useState("");
 
   const { addToCart } = useCartActions();
   const { user } = useAuth();
@@ -35,6 +36,24 @@ const ProductInfo = ({ product }) => {
       setIsWishlisted(Boolean(data.is_wishlisted));
     }
   }, [data.is_wishlisted]);
+
+  // Fetch free shipping text
+  useEffect(() => {
+    const fetchFreeShipping = async () => {
+      try {
+        const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/get-free-shipping`);
+        if (response.data?.status && response.data?.data) {
+          setFreeShippingText(response.data.data);
+        }
+      } catch (error) {
+        console.error("Error fetching free shipping info:", error);
+        // Fallback to translation key if API fails
+        setFreeShippingText(t("products.freeShipping"));
+      }
+    };
+
+    fetchFreeShipping();
+  }, [t]);
 
   useEffect(() => {
     if (!quantityStorageKey || typeof window === "undefined") return;
@@ -277,7 +296,7 @@ const ProductInfo = ({ product }) => {
           </div>
           <div className="flex items-center gap-2 text-green-600">
             <Truck className="w-4 h-4" />
-            <span className="text-sm">{t("products.freeShipping")}</span>
+            <span className="text-sm">{freeShippingText || t("products.freeShipping")}</span>
           </div>
         </div>
       </div>
