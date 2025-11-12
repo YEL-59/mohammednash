@@ -36,7 +36,6 @@ yarn-error.log*
 # vercel
 .vercel
 
-.env.local
 # typescript
 *.tsbuildinfo
 next-env.d.ts
@@ -48,3 +47,4 @@ next-env.d.ts
 dist/
 
 .vercel
+config.bat

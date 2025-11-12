@@ -8,7 +8,7 @@ import { MoveRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 const BlogPost = () => {
   const { t } = useTranslation();
-  const { data: blogPosts, loading, error } = useFetch("/get-all-blogs");
+  const { data: blogPosts } = useFetch("/get-all-blogs");
   const [start, setStart] = useState(0);
   const [direction, setDirection] = useState(0);
   const [windowWidth, setWindowWidth] = useState(() => (typeof window !== "undefined" ? window.innerWidth : 1024));
